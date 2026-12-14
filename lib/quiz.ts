@@ -11,28 +11,18 @@
  * lib/quiz.test.ts.
  */
 
-import type { Category } from "@/lib/products";
+import type { Category, Trait, Weights } from "@/lib/products";
+
+export type { Trait, Weights };
 
 /**
- * Skoring hanya butuh dua kolom dari tiap varian. Menerima bentuk sekecil ini,
+ * Skoring hanya butuh tiga kolom dari tiap varian. Menerima bentuk sekecil ini,
  * bukan Product utuh, membuat matchProduct bisa dipanggil dari komponen client
  * yang hanya memegang CatalogEntry, sekaligus bisa diuji dengan data seed.
  */
-export type QuizCandidate = { slug: string; category: Category };
-
-export type Trait =
-  | "misterius"
-  | "fresh"
-  | "bold"
-  | "elegant"
-  | "sweet"
-  | "woody"
-  | "floral"
-  | "sporty"
-  | "dark";
+export type QuizCandidate = { slug: string; category: Category; traits: Weights };
 
 export type OptionId = "a" | "b" | "c" | "d";
-export type Weights = Partial<Record<Trait, number>>;
 
 export type QuizOption = {
   id: OptionId;
@@ -143,25 +133,6 @@ export const questions: QuizQuestion[] = [
   },
 ];
 
-/** Afinitas sifat tiap varian, diturunkan dari pemetaan PRD 5.3. */
-export const AFFINITY: Record<string, Weights> = {
-  crown: { elegant: 3, bold: 3, woody: 2 },
-  ether: { elegant: 3, woody: 3, misterius: 2 },
-  azur: { fresh: 3, sporty: 2 },
-  visionary: { fresh: 3, sporty: 3 },
-  ultra: { bold: 3, sweet: 3 },
-  "night-shift": { bold: 2, sweet: 3, dark: 3 },
-  eclat: { misterius: 2, fresh: 2, sweet: 2 },
-  "midnight-tide": { misterius: 3, dark: 2, fresh: 1 },
-  voyage: { elegant: 3, fresh: 3, woody: 1 },
-  muse: { floral: 3, elegant: 2, fresh: 2 },
-  twist: { fresh: 3, sweet: 2, floral: 2 },
-  reve: { elegant: 3, floral: 3 },
-  lune: { bold: 3, sweet: 3 },
-  "midnight-siren": { bold: 3, sweet: 2, dark: 2 },
-  "secret-potion": { misterius: 3, dark: 3, sweet: 2 },
-};
-
 export type Answers = Record<string, OptionId>;
 
 export function isComplete(answers: Answers) {
@@ -208,7 +179,7 @@ export function matchProduct(
 
   let best: { slug: string; score: number } | undefined;
   for (const product of candidates) {
-    const affinity = AFFINITY[product.slug] ?? {};
+    const affinity = product.traits;
     let score = 0;
     for (const [trait, weight] of Object.entries(affinity) as [Trait, number][]) {
       score += weight * (traits[trait] ?? 0);

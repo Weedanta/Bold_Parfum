@@ -41,7 +41,7 @@ export default async function AdminHome() {
 
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 {row.featured_for ? <Badge variant="gold">Unggulan</Badge> : null}
-                {row.photo_path ? null : <Badge>Tanpa foto</Badge>}
+                {row.media_count > 0 ? null : <Badge>Tanpa foto</Badge>}
                 {row.stock_status === "tersedia" ? null : (
                   <Badge>{STOCK_LABELS[row.stock_status]}</Badge>
                 )}

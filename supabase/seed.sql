@@ -3,7 +3,7 @@
 -- Perbarui dengan: npm run seed:sql
 --
 -- Aman dijalankan berulang. Menjalankannya lagi akan menimpa perubahan isi yang
--- dibuat lewat panel admin, kecuali photo_path dan stock_status yang sengaja
+-- dibuat lewat panel admin, kecuali galeri media dan stock_status yang sengaja
 -- dipertahankan.
 
 begin;
@@ -364,5 +364,115 @@ from (values
   ('secret-potion', 1, 'Signature')
 ) as v(slug, position, label)
 join public.products p on p.slug = v.slug;
+
+delete from public.product_traits
+ where product_id in (select id from public.products where slug in ('crown', 'ether', 'azur', 'visionary', 'ultra', 'night-shift', 'eclat', 'midnight-tide', 'voyage', 'muse', 'reve', 'lune', 'twist', 'midnight-siren', 'secret-potion'));
+
+insert into public.product_traits (product_id, trait, weight)
+select p.id, v.trait::product_trait, v.weight
+from (values
+  ('crown', 'elegant', 3),
+  ('crown', 'bold', 3),
+  ('crown', 'woody', 2),
+  ('ether', 'elegant', 3),
+  ('ether', 'woody', 3),
+  ('ether', 'misterius', 2),
+  ('azur', 'fresh', 3),
+  ('azur', 'sporty', 2),
+  ('visionary', 'fresh', 3),
+  ('visionary', 'sporty', 3),
+  ('ultra', 'bold', 3),
+  ('ultra', 'sweet', 3),
+  ('night-shift', 'bold', 2),
+  ('night-shift', 'sweet', 3),
+  ('night-shift', 'dark', 3),
+  ('eclat', 'misterius', 2),
+  ('eclat', 'fresh', 2),
+  ('eclat', 'sweet', 2),
+  ('midnight-tide', 'misterius', 3),
+  ('midnight-tide', 'dark', 2),
+  ('midnight-tide', 'fresh', 1),
+  ('voyage', 'elegant', 3),
+  ('voyage', 'fresh', 3),
+  ('voyage', 'woody', 1),
+  ('muse', 'floral', 3),
+  ('muse', 'elegant', 2),
+  ('muse', 'fresh', 2),
+  ('reve', 'elegant', 3),
+  ('reve', 'floral', 3),
+  ('lune', 'bold', 3),
+  ('lune', 'sweet', 3),
+  ('twist', 'fresh', 3),
+  ('twist', 'sweet', 2),
+  ('twist', 'floral', 2),
+  ('midnight-siren', 'bold', 3),
+  ('midnight-siren', 'sweet', 2),
+  ('midnight-siren', 'dark', 2),
+  ('secret-potion', 'misterius', 3),
+  ('secret-potion', 'dark', 3),
+  ('secret-potion', 'sweet', 2)
+) as v(slug, trait, weight)
+join public.products p on p.slug = v.slug;
+
+-- Galeri hanya diisi untuk varian yang belum punya media sama sekali.
+insert into public.product_media (product_id, position, kind, path)
+select p.id, v.position, v.kind::product_media_kind, v.path
+from (values
+  ('crown', 0, 'image', '/products/crown.webp'),
+  ('crown', 1, 'image', '/products/crown-2.webp'),
+  ('crown', 2, 'image', '/products/crown-3.webp'),
+  ('ether', 0, 'image', '/products/ether.webp'),
+  ('ether', 1, 'image', '/products/ether-2.webp'),
+  ('ether', 2, 'image', '/products/ether-3.webp'),
+  ('ether', 3, 'image', '/products/ether-4.webp'),
+  ('azur', 0, 'image', '/products/azur.webp'),
+  ('azur', 1, 'image', '/products/azur-2.webp'),
+  ('azur', 2, 'video', '/products/azur-3.mp4'),
+  ('visionary', 0, 'image', '/products/visionary.webp'),
+  ('visionary', 1, 'image', '/products/visionary-2.webp'),
+  ('visionary', 2, 'image', '/products/visionary-3.webp'),
+  ('ultra', 0, 'image', '/products/ultra.webp'),
+  ('ultra', 1, 'image', '/products/ultra-2.webp'),
+  ('ultra', 2, 'image', '/products/ultra-3.webp'),
+  ('ultra', 3, 'image', '/products/ultra-4.webp'),
+  ('night-shift', 0, 'image', '/products/night-shift.webp'),
+  ('night-shift', 1, 'image', '/products/night-shift-2.webp'),
+  ('night-shift', 2, 'image', '/products/night-shift-3.webp'),
+  ('night-shift', 3, 'image', '/products/night-shift-4.webp'),
+  ('eclat', 0, 'image', '/products/eclat.webp'),
+  ('eclat', 1, 'image', '/products/eclat-2.webp'),
+  ('eclat', 2, 'image', '/products/eclat-3.webp'),
+  ('eclat', 3, 'image', '/products/eclat-4.webp'),
+  ('midnight-tide', 0, 'image', '/products/midnight-tide.webp'),
+  ('midnight-tide', 1, 'image', '/products/midnight-tide-2.webp'),
+  ('midnight-tide', 2, 'image', '/products/midnight-tide-3.webp'),
+  ('voyage', 0, 'image', '/products/voyage.webp'),
+  ('voyage', 1, 'image', '/products/voyage-2.webp'),
+  ('voyage', 2, 'image', '/products/voyage-3.webp'),
+  ('muse', 0, 'image', '/products/muse.webp'),
+  ('muse', 1, 'image', '/products/muse-2.webp'),
+  ('muse', 2, 'image', '/products/muse-3.webp'),
+  ('muse', 3, 'image', '/products/muse-4.webp'),
+  ('reve', 0, 'image', '/products/reve.webp'),
+  ('reve', 1, 'image', '/products/reve-2.webp'),
+  ('reve', 2, 'image', '/products/reve-3.webp'),
+  ('lune', 0, 'image', '/products/lune.webp'),
+  ('lune', 1, 'image', '/products/lune-2.webp'),
+  ('lune', 2, 'image', '/products/lune-3.webp'),
+  ('twist', 0, 'image', '/products/twist.webp'),
+  ('twist', 1, 'image', '/products/twist-2.webp'),
+  ('twist', 2, 'image', '/products/twist-3.webp'),
+  ('twist', 3, 'image', '/products/twist-4.webp'),
+  ('midnight-siren', 0, 'image', '/products/midnight-siren.webp'),
+  ('midnight-siren', 1, 'image', '/products/midnight-siren-2.webp'),
+  ('midnight-siren', 2, 'image', '/products/midnight-siren-3.webp'),
+  ('midnight-siren', 3, 'image', '/products/midnight-siren-4.webp'),
+  ('secret-potion', 0, 'image', '/products/secret-potion.webp'),
+  ('secret-potion', 1, 'image', '/products/secret-potion-2.webp'),
+  ('secret-potion', 2, 'image', '/products/secret-potion-3.webp'),
+  ('secret-potion', 3, 'image', '/products/secret-potion-4.webp')
+) as v(slug, position, kind, path)
+join public.products p on p.slug = v.slug
+where not exists (select 1 from public.product_media m where m.product_id = p.id);
 
 commit;

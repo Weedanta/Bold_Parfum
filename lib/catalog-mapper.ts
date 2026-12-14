@@ -17,18 +17,28 @@ import {
   SILLAGES,
   SIZES,
   STOCKS,
+  TRAITS,
   VIBES,
   type Category,
   type Layer,
   type Note,
   type Product,
+  type ProductMedia,
   type Sillage,
   type Size,
   type Stock,
+  type Trait,
   type Vibe,
+  type Weights,
 } from "@/lib/products";
 import { publicPhotoUrl } from "@/lib/supabase/server";
-import { SEED_FEATURED, seedProducts } from "@/lib/seed/products.seed";
+import {
+  SEED_FEATURED,
+  SEED_MEDIA,
+  SEED_TRAITS,
+  mediaKindOf,
+  seedProducts,
+} from "@/lib/seed/products.seed";
 
 type NoteRow = {
   position: number;
@@ -42,6 +52,8 @@ type NoteRow = {
 type SizeRow = { ml: number; price: number };
 type VibeRow = { vibe: string };
 type LabelRow = { position: number; label: string };
+type TraitRow = { trait: string; weight: number };
+type MediaRow = { position: number; kind: string; path: string };
 
 export type ProductRow = {
   slug: string;
@@ -58,7 +70,6 @@ export type ProductRow = {
   longevity_min: number;
   longevity_max: number;
   sillage: string;
-  photo_path: string | null;
   featured_for: string | null;
   stock_status: string;
   product_notes: NoteRow[] | null;
@@ -66,6 +77,8 @@ export type ProductRow = {
   product_vibes: VibeRow[] | null;
   product_occasions: LabelRow[] | null;
   product_badges: LabelRow[] | null;
+  product_traits: TraitRow[] | null;
+  product_media: MediaRow[] | null;
 };
 
 function oneOf<T extends string>(allowed: readonly T[], value: unknown): value is T {
@@ -121,16 +134,40 @@ function toSizes(rows: SizeRow[] | null, slug: string): { ml: Size; price: numbe
   return sizes;
 }
 
-const LOCAL_PHOTO_SLUGS = new Set(seedProducts.map((product) => product.slug));
+function toTraits(rows: TraitRow[] | null): Weights {
+  const traits: Weights = {};
+  for (const row of rows ?? []) {
+    if (oneOf(TRAITS, row.trait) && row.weight > 0) traits[row.trait as Trait] = row.weight;
+  }
+  return traits;
+}
 
-function localPhotoUrl(slug: string): string | null {
-  return LOCAL_PHOTO_SLUGS.has(slug) ? `/products/${slug}.webp` : null;
+/**
+ * Path berawalan "/" adalah aset statis di folder public situs (galeri bawaan
+ * seed). Sisanya objek di bucket product-photos.
+ */
+export function mediaUrl(path: string): string {
+  return path.startsWith("/") ? path : publicPhotoUrl(path);
+}
+
+function toMedia(rows: MediaRow[] | null): ProductMedia[] {
+  return byPosition(rows).map((row) => ({
+    type: row.kind === "video" ? "video" : "image",
+    src: mediaUrl(row.path),
+  }));
+}
+
+/** Foto utama: gambar pertama di galeri. Video tidak bisa jadi sampul kartu. */
+function coverOf(media: ProductMedia[]): string | null {
+  return media.find((item) => item.type === "image")?.src ?? null;
 }
 
 export function rowToProduct(row: ProductRow): Product {
   assertKnown(oneOf(CATEGORIES, row.category), row.slug, "category", row.category);
   assertKnown(oneOf(SILLAGES, row.sillage), row.slug, "sillage", row.sillage);
   assertKnown(oneOf(STOCKS, row.stock_status), row.slug, "stock_status", row.stock_status);
+
+  const media = toMedia(row.product_media);
 
   return {
     slug: row.slug,
@@ -155,7 +192,9 @@ export function rowToProduct(row: ProductRow): Product {
     notes: toNotes(row.product_notes),
     sizes: toSizes(row.product_sizes, row.slug),
     badges: byPosition(row.product_badges).map((entry) => entry.label),
-    photoUrl: row.photo_path ? publicPhotoUrl(row.photo_path) : localPhotoUrl(row.slug),
+    photoUrl: coverOf(media),
+    media,
+    traits: toTraits(row.product_traits),
     stock: row.stock_status as Stock,
     featuredFor: oneOf(CATEGORIES, row.featured_for) ? (row.featured_for as Category) : null,
   };
@@ -167,15 +206,23 @@ export function rowToProduct(row: ProductRow): Product {
  * tetap tampil seutuhnya.
  */
 export function seedCatalog(): Product[] {
-  return seedProducts.map((seed) => ({
-    ...seed,
-    photoUrl: localPhotoUrl(seed.slug),
-    stock: "tersedia",
-    featuredFor:
-      SEED_FEATURED.pria === seed.slug
-        ? "pria"
-        : SEED_FEATURED.wanita === seed.slug
-          ? "wanita"
-          : null,
-  }));
+  return seedProducts.map((seed) => {
+    const media: ProductMedia[] = (SEED_MEDIA[seed.slug] ?? []).map((file) => ({
+      type: mediaKindOf(file),
+      src: `/products/${file}`,
+    }));
+    return {
+      ...seed,
+      photoUrl: coverOf(media),
+      media,
+      traits: SEED_TRAITS[seed.slug] ?? {},
+      stock: "tersedia",
+      featuredFor:
+        SEED_FEATURED.pria === seed.slug
+          ? "pria"
+          : SEED_FEATURED.wanita === seed.slug
+            ? "wanita"
+            : null,
+    };
+  });
 }

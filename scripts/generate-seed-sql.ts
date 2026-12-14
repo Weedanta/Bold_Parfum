@@ -8,13 +8,14 @@
  * mesin siapa pun. Hasilnya idempoten dan aman dijalankan ulang; mengulanginya
  * akan mengembalikan isi katalog ke kondisi awal.
  *
- * Dua kolom sengaja tidak ikut ditimpa saat barisnya sudah ada:
+ * Dua hal sengaja tidak ikut ditimpa saat barisnya sudah ada:
  *
- *   photo_path   : foto yang sudah diunggah ke Storage tidak boleh lenyap hanya
- *                  karena seed dijalankan lagi.
- *   stock_status : ketersediaan adalah keadaan operasional harian, bukan isi
- *                  katalog. Seed yang mengembalikannya ke "tersedia" akan
- *                  menghidupkan lagi tombol beli varian yang stoknya habis.
+ *   product_media : galeri yang sudah diatur lewat panel admin tidak boleh
+ *                   kembali ke susunan awal hanya karena seed dijalankan lagi.
+ *                   Galeri awal hanya diisikan ke varian yang galerinya kosong.
+ *   stock_status  : ketersediaan adalah keadaan operasional harian, bukan isi
+ *                   katalog. Seed yang mengembalikannya ke "tersedia" akan
+ *                   menghidupkan lagi tombol beli varian yang stoknya habis.
  *
  * Tabel anak diganti utuh, bukan disamakan baris per baris: seed memang berniat
  * memulihkan keadaan awal, dan mengganti utuh sekalian membuang sisa baris yang
@@ -24,7 +25,13 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { SEED_FEATURED, seedProducts } from "@/lib/seed/products.seed";
+import {
+  SEED_FEATURED,
+  SEED_MEDIA,
+  SEED_TRAITS,
+  mediaKindOf,
+  seedProducts,
+} from "@/lib/seed/products.seed";
 
 function quote(value: string) {
   return `'${value.replace(/'/g, "''")}'`;
@@ -148,12 +155,32 @@ const badgeRows = seedProducts.flatMap((product) =>
   product.badges.map((label, position) => tuple([quote(product.slug), position, quote(label)])),
 );
 
+const traitRows = seedProducts.flatMap((product) =>
+  Object.entries(SEED_TRAITS[product.slug] ?? {}).map(([trait, weight]) =>
+    tuple([quote(product.slug), quote(trait), weight ?? 0]),
+  ),
+);
+
+const mediaRows = seedProducts.flatMap((product) =>
+  (SEED_MEDIA[product.slug] ?? []).map((file, position) =>
+    tuple([
+      quote(product.slug),
+      position,
+      quote(mediaKindOf(file)),
+      // Berkas bawaan di public/products. Path berawalan "/" dibaca sebagai aset
+      // statis situs, bukan objek bucket; scripts/upload-photos.ts memindahkannya
+      // ke Storage dan menulis ulang path ini kalau suatu saat diinginkan.
+      quote(`/products/${file}`),
+    ]),
+  ),
+);
+
 const sql = `-- DIHASILKAN OTOMATIS oleh scripts/generate-seed-sql.ts. Jangan diedit tangan.
 -- Sumber: lib/seed/products.seed.ts
 -- Perbarui dengan: npm run seed:sql
 --
 -- Aman dijalankan berulang. Menjalankannya lagi akan menimpa perubahan isi yang
--- dibuat lewat panel admin, kecuali photo_path dan stock_status yang sengaja
+-- dibuat lewat panel admin, kecuali galeri media dan stock_status yang sengaja
 -- dipertahankan.
 
 begin;
@@ -187,6 +214,17 @@ ${childBlock(
 
 ${childBlock("product_badges", ["position", "label"], ["v.position", "v.label"], badgeRows)}
 
+${childBlock("product_traits", ["trait", "weight"], ["v.trait::product_trait", "v.weight"], traitRows)}
+
+-- Galeri hanya diisi untuk varian yang belum punya media sama sekali.
+insert into public.product_media (product_id, position, kind, path)
+select p.id, v.position, v.kind::product_media_kind, v.path
+from (values
+${mediaRows.join(",\n")}
+) as v(slug, position, kind, path)
+join public.products p on p.slug = v.slug
+where not exists (select 1 from public.product_media m where m.product_id = p.id);
+
 commit;
 `;
 
@@ -195,5 +233,5 @@ writeFileSync(target, sql, "utf8");
 console.log(
   `supabase/seed.sql ditulis: ${seedProducts.length} varian, ${noteRows.length} note, ` +
     `${sizeRows.length} ukuran, ${vibeRows.length} vibe, ${occasionRows.length} kesempatan, ` +
-    `${badgeRows.length} label.`,
+    `${badgeRows.length} label, ${traitRows.length} bobot kuis, ${mediaRows.length} media.`,
 );

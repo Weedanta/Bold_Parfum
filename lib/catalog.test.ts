@@ -23,7 +23,6 @@ function row(overrides: Partial<ProductRow> = {}): ProductRow {
     longevity_min: 6,
     longevity_max: 8,
     sillage: "Sedang",
-    photo_path: null,
     featured_for: null,
     stock_status: "tersedia",
     product_notes: [{ position: 0, name: "Bergamot", layer: "top", onset: 0, peak: 10, fade: 45 }],
@@ -31,6 +30,8 @@ function row(overrides: Partial<ProductRow> = {}): ProductRow {
     product_vibes: [{ vibe: "fresh" }, { vibe: "woody" }],
     product_occasions: [{ position: 0, label: "Harian" }],
     product_badges: [],
+    product_traits: [],
+    product_media: [],
     ...overrides,
   };
 }
@@ -83,12 +84,52 @@ test("note dan label diurutkan berdasarkan position, bukan urutan datang", () =>
   assert.deepEqual(product.badges, ["Best Seller", "Signature"]);
 });
 
-test("photo_path jadi URL publik bucket, null tetap null", () => {
-  assert.equal(
-    rowToProduct(row({ photo_path: "contoh.webp" })).photoUrl,
-    "https://contohproyek.supabase.co/storage/v1/object/public/product-photos/contoh.webp",
+test("media diurutkan per position dan foto pertama jadi foto utama", () => {
+  const product = rowToProduct(
+    row({
+      product_media: [
+        { position: 2, kind: "image", path: "contoh/c.webp" },
+        { position: 0, kind: "video", path: "contoh/a.mp4" },
+        { position: 1, kind: "image", path: "contoh/b.webp" },
+      ],
+    }),
   );
-  assert.equal(rowToProduct(row({ photo_path: null })).photoUrl, null);
+  const base = "https://contohproyek.supabase.co/storage/v1/object/public/product-photos/";
+  assert.deepEqual(product.media, [
+    { type: "video", src: `${base}contoh/a.mp4` },
+    { type: "image", src: `${base}contoh/b.webp` },
+    { type: "image", src: `${base}contoh/c.webp` },
+  ]);
+  // Video tidak bisa jadi sampul kartu, jadi foto utama adalah gambar pertama.
+  assert.equal(product.photoUrl, `${base}contoh/b.webp`);
+  assert.equal(rowToProduct(row({ product_media: null })).photoUrl, null);
+});
+
+test("path media berawalan garis miring dibaca sebagai aset statis situs", () => {
+  const product = rowToProduct(
+    row({ product_media: [{ position: 0, kind: "image", path: "/products/contoh.webp" }] }),
+  );
+  assert.equal(product.photoUrl, "/products/contoh.webp");
+});
+
+test("bobot kuis terbaca, sifat asing dan bobot nol dibuang", () => {
+  const product = rowToProduct(
+    row({
+      product_traits: [
+        { trait: "bold", weight: 3 },
+        { trait: "entahapa", weight: 2 },
+        { trait: "sweet", weight: 0 },
+      ],
+    }),
+  );
+  assert.deepEqual(product.traits, { bold: 3 });
+});
+
+test("katalog cadangan membawa galeri lokal dan bobot kuis", () => {
+  const crown = seedCatalog().find((product) => product.slug === "crown")!;
+  assert.equal(crown.photoUrl, "/products/crown.webp");
+  assert.equal(crown.media.length, 3);
+  assert.deepEqual(crown.traits, { elegant: 3, bold: 3, woody: 2 });
 });
 
 test("vibe yang tidak dikenal dibuang, sisanya tetap terbaca", () => {

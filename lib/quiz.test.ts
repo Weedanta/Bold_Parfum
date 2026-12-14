@@ -2,14 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { matchProduct, questions, type Answers, type OptionId } from "@/lib/quiz";
-import { seedProducts } from "@/lib/seed/products.seed";
+import { SEED_TRAITS, seedProducts } from "@/lib/seed/products.seed";
 
 /**
  * Katalog asli ada di Supabase, jadi uji ini memakai data seed sebagai fixture.
  * Skoringnya fungsi murni, dan data seed adalah 13 varian yang sama yang di-seed
  * ke database, jadi menguji tanpa jaringan tetap menguji perilaku yang nyata.
  */
-const products = seedProducts;
+const products = seedProducts.map((product) => ({
+  ...product,
+  traits: SEED_TRAITS[product.slug] ?? {},
+}));
 
 function answer(target: OptionId, presence: OptionId, drive: OptionId, secret: OptionId): Answers {
   return { target, presence, drive, secret };
