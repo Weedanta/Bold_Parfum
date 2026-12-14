@@ -9,6 +9,8 @@ import {
   SILLAGES,
   STOCKS,
   STOCK_LABELS,
+  TRAITS,
+  TRAIT_LABELS,
   VIBES,
   VIBE_LABELS,
   type Category,
@@ -17,6 +19,7 @@ import {
   type Size,
   type Stock,
   type Vibe,
+  type Weights,
 } from "@/lib/products";
 import {
   ColorInput,
@@ -49,7 +52,7 @@ export type AdminProduct = {
   badges: string[];
   notes: Note[];
   sizes: { ml: Size; price: number }[];
-  photo_path: string | null;
+  traits: Weights;
   featured_for: Category | null;
   sort_order: number;
   is_published: boolean;
@@ -109,6 +112,27 @@ export function ProductForm({ product }: { product: AdminProduct }) {
             </li>
           ))}
         </ul>
+      </fieldset>
+
+      <fieldset>
+        <legend className="text-sm text-muted">Kecocokan kuis</legend>
+        <p className="mt-1 text-caption text-faint">
+          Seberapa kuat tiap sifat melekat pada varian ini. Scent Profiler memilih varian
+          dengan skor tertinggi di koleksinya, jadi varian yang semua sifatnya 0 tidak
+          pernah muncul sebagai hasil kuis.
+        </p>
+        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {TRAITS.map((trait) => (
+            <Field key={trait} label={TRAIT_LABELS[trait]}>
+              <Select name={`trait_${trait}`} defaultValue={String(product.traits[trait] ?? 0)}>
+                <option value="0">0 · tidak</option>
+                <option value="1">1 · sedikit</option>
+                <option value="2">2 · cukup</option>
+                <option value="3">3 · kuat</option>
+              </Select>
+            </Field>
+          ))}
+        </div>
       </fieldset>
 
       <section className="grid gap-5 sm:grid-cols-3">

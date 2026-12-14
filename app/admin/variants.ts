@@ -9,7 +9,8 @@ export type AdminVariant = {
   name: string;
   category: Category;
   is_published: boolean;
-  photo_path: string | null;
+  /** Jumlah foto dan video di galeri. Nol berarti situs menampilkan siluet botol. */
+  media_count: number;
   featured_for: Category | null;
   sort_order: number;
   stock_status: Stock;
@@ -32,11 +33,15 @@ export const listVariants = cache(async (): Promise<AdminVariant[]> => {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "slug, code, name, category, is_published, photo_path, featured_for, sort_order, stock_status",
+      "slug, code, name, category, is_published, featured_for, sort_order, stock_status, product_media (count)",
     )
     .order("sort_order", { ascending: true })
     .order("code", { ascending: true });
 
   if (error) throw new Error(`Gagal membaca katalog: ${error.message}`);
-  return (data ?? []) as AdminVariant[];
+  // PostgREST mengirim hitungan tersemat sebagai [{ count: n }].
+  return (data ?? []).map(({ product_media, ...variant }) => ({
+    ...(variant as Omit<AdminVariant, "media_count">),
+    media_count: (product_media as unknown as { count: number }[])[0]?.count ?? 0,
+  }));
 });

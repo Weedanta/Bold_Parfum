@@ -11,9 +11,11 @@ import {
   LAYERS,
   SILLAGES,
   STOCKS,
+  TRAITS,
   type Layer,
   type Size,
   type Stock,
+  type Weights,
 } from "@/lib/products";
 
 /**
@@ -34,7 +36,16 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 /** Cerminan constraint products_slug_format di migrasi 0001. */
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 const PHOTO_TYPES = ["image/webp", "image/jpeg", "image/png"];
+const VIDEO_TYPES = ["video/mp4", "video/webm"];
+const EXTENSIONS: Record<string, string> = {
+  "image/webp": "webp",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+};
 
 function text(form: FormData, name: string) {
   return String(form.get(name) ?? "").trim();
@@ -91,6 +102,16 @@ function parseNotes(form: FormData) {
   }
 
   return { notes } as const;
+}
+
+/** Bobot kuis dari field `trait_<sifat>`. Nol atau kosong berarti sifat itu tidak dicatat. */
+function parseTraits(form: FormData): Weights {
+  const traits: Weights = {};
+  for (const trait of TRAITS) {
+    const weight = integer(form, `trait_${trait}`);
+    if (weight >= 1 && weight <= 3) traits[trait] = weight;
+  }
+  return traits;
 }
 
 function parseSizes(form: FormData) {
@@ -164,7 +185,7 @@ export async function simpanVarian(
   const sortOrder = integer(form, "sort_order");
   const supabase = await createSupabaseSessionClient();
 
-  // Satu penyimpanan menyentuh enam tabel. Lewat RPC, semuanya berada dalam satu
+  // Satu penyimpanan menyentuh tujuh tabel. Lewat RPC, semuanya berada dalam satu
   // transaksi: kalau ada yang gagal, tidak ada varian yang tertinggal dengan note
   // baru tapi ukuran lama. Pelepasan varian unggulan sebelumnya juga ikut di
   // dalam fungsi itu, jadi tidak ada celah antara dua panggilan terpisah.
@@ -193,6 +214,7 @@ export async function simpanVarian(
     p_vibes: form.getAll("vibes").map(String),
     p_occasions: list(form, "occasions"),
     p_badges: list(form, "badges"),
+    p_traits: parseTraits(form),
   });
 
   if (error) return { error: `Gagal menyimpan: ${error.message}` };
@@ -280,7 +302,7 @@ export async function hapusVarian(
 
   const { data, error: readError } = await supabase
     .from("products")
-    .select("name, photo_path")
+    .select("name, product_media (path)")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -297,71 +319,176 @@ export async function hapusVarian(
   const { error } = await supabase.from("products").delete().eq("slug", slug);
   if (error) return { error: `Gagal menghapus: ${error.message}` };
 
-  if (data.photo_path) await supabase.storage.from(PHOTO_BUCKET).remove([data.photo_path]);
+  const stored = storedPaths((data.product_media ?? []).map((item) => item.path));
+  if (stored.length > 0) await supabase.storage.from(PHOTO_BUCKET).remove(stored);
 
   updateTag(CATALOG_TAG);
   redirect("/admin");
 }
 
-export async function unggahFoto(
+/**
+ * Path yang berupa objek bucket. Path berawalan "/" adalah aset bawaan di folder
+ * public situs: tidak ada di bucket, jadi tidak ada yang perlu dihapus di sana.
+ */
+function storedPaths(paths: string[]) {
+  return paths.filter((path) => !path.startsWith("/"));
+}
+
+async function productIdOf(
+  supabase: Awaited<ReturnType<typeof createSupabaseSessionClient>>,
+  slug: string,
+) {
+  const { data } = await supabase.from("products").select("id").eq("slug", slug).maybeSingle();
+  return data?.id as string | undefined;
+}
+
+/**
+ * Menambahkan satu foto atau video ke ujung galeri varian.
+ *
+ * Satu berkas per panggilan, bukan sekaligus. Panel mengirim berkas pilihan satu
+ * per satu, jadi tiap permintaan tetap di bawah batas ukuran Server Action dan
+ * satu berkas yang ditolak tidak menggagalkan yang lain.
+ */
+export async function unggahMedia(
   _prevState: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   await requireAdmin();
 
   const slug = text(form, "slug");
-  const file = form.get("photo");
+  const file = form.get("media");
 
   if (!(file instanceof File) || file.size === 0) {
-    return { error: "Pilih dulu file fotonya." };
-  }
-  if (file.size > MAX_PHOTO_BYTES) {
-    const mb = (file.size / 1024 / 1024).toFixed(1);
-    return { error: `Foto ${mb} MB, melebihi batas 2 MB. Kompres dulu sebelum diunggah.` };
-  }
-  if (!PHOTO_TYPES.includes(file.type)) {
-    return { error: "Format foto harus WebP, JPEG, atau PNG." };
+    return { error: "Pilih dulu berkasnya." };
   }
 
-  const extension =
-    file.type === "image/webp" ? "webp" : file.type === "image/png" ? "png" : "jpg";
-  const path = `${slug}.${extension}`;
+  const isVideo = VIDEO_TYPES.includes(file.type);
+  if (!isVideo && !PHOTO_TYPES.includes(file.type)) {
+    return { error: `${file.name}: format harus WebP, JPEG, PNG, MP4, atau WebM.` };
+  }
+
+  const limit = isVideo ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES;
+  if (file.size > limit) {
+    const mb = (file.size / 1024 / 1024).toFixed(1);
+    return {
+      error: `${file.name} ${mb} MB, melebihi batas ${isVideo ? "10 MB untuk video" : "2 MB untuk foto"}.`,
+    };
+  }
 
   const supabase = await createSupabaseSessionClient();
+  const productId = await productIdOf(supabase, slug);
+  if (!productId) return { error: "Varian tidak ditemukan." };
+
+  // Nama acak, bukan nama berkas asli: dua unggahan bernama sama tidak boleh
+  // saling menimpa, dan nama asli bisa memuat karakter yang tidak aman di URL.
+  const path = `${slug}/${crypto.randomUUID()}.${EXTENSIONS[file.type]}`;
 
   const { error: uploadError } = await supabase.storage
     .from(PHOTO_BUCKET)
-    .upload(path, file, { upsert: true, contentType: file.type });
+    .upload(path, file, { contentType: file.type });
+  if (uploadError) return { error: `Gagal mengunggah ${file.name}: ${uploadError.message}` };
 
-  if (uploadError) return { error: `Gagal mengunggah: ${uploadError.message}` };
+  const { data: last } = await supabase
+    .from("product_media")
+    .select("position")
+    .eq("product_id", productId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
-  const { error } = await supabase.from("products").update({ photo_path: path }).eq("slug", slug);
+  const { error } = await supabase.from("product_media").insert({
+    product_id: productId,
+    position: (last?.position ?? -1) + 1,
+    kind: isVideo ? "video" : "image",
+    path,
+  });
 
-  if (error) return { error: `Foto terunggah tapi gagal dicatat: ${error.message}` };
+  if (error) {
+    // Objek yang tidak tercatat dibuang lagi supaya bucket tidak menumpuk sampah.
+    await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+    return { error: `${file.name} terunggah tapi gagal dicatat: ${error.message}` };
+  }
 
   updateTag(CATALOG_TAG);
-  return { ok: "Foto diperbarui." };
+  return { ok: `${file.name} ditambahkan ke galeri.` };
 }
 
-export async function hapusFoto(
+export async function hapusMedia(
   _prevState: ActionState,
   form: FormData,
 ): Promise<ActionState> {
   await requireAdmin();
 
-  const slug = text(form, "slug");
-  const path = text(form, "photo_path");
+  const id = text(form, "id");
   const supabase = await createSupabaseSessionClient();
 
-  // Kolomnya dikosongkan lebih dulu. Kalau penghapusan objek gagal, situs sudah
-  // terlanjur aman menampilkan siluet, bukan menunjuk gambar yang hilang.
-  const { error } = await supabase.from("products").update({ photo_path: null }).eq("slug", slug);
+  // Barisnya dihapus lebih dulu, objeknya menyusul. Objek yatim di bucket tidak
+  // merusak apa pun; baris yang menunjuk objek terhapus akan merusak galeri.
+  const { data, error } = await supabase
+    .from("product_media")
+    .delete()
+    .eq("id", id)
+    .select("path")
+    .maybeSingle();
 
   if (error) return { error: `Gagal menghapus: ${error.message}` };
-  if (path) await supabase.storage.from(PHOTO_BUCKET).remove([path]);
+  if (!data) return { error: "Media tidak ditemukan." };
+
+  const stored = storedPaths([data.path]);
+  if (stored.length > 0) await supabase.storage.from(PHOTO_BUCKET).remove(stored);
 
   updateTag(CATALOG_TAG);
-  return { ok: "Foto dihapus, varian kembali memakai siluet botol." };
+  return { ok: "Media dihapus dari galeri." };
+}
+
+/**
+ * Menggeser satu media satu langkah ke depan atau ke belakang.
+ *
+ * Seluruh galeri dinomori ulang 0, 1, 2, ... setiap kali, jadi celah atau posisi
+ * kembar dari unggahan lama ikut rapi dengan sendirinya.
+ */
+export async function geserMedia(
+  _prevState: ActionState,
+  form: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+
+  const id = text(form, "id");
+  const direction = text(form, "direction") === "up" ? -1 : 1;
+  const supabase = await createSupabaseSessionClient();
+
+  const { data: target } = await supabase
+    .from("product_media")
+    .select("product_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (!target) return { error: "Media tidak ditemukan." };
+
+  const { data: rows, error } = await supabase
+    .from("product_media")
+    .select("id, position")
+    .eq("product_id", target.product_id)
+    .order("position", { ascending: true });
+  if (error || !rows) return { error: `Gagal membaca galeri: ${error?.message}` };
+
+  const order = rows.map((row) => row.id as string);
+  const from = order.indexOf(id);
+  const to = from + direction;
+  if (to < 0 || to >= order.length) return {};
+  [order[from], order[to]] = [order[to], order[from]];
+
+  for (const [position, mediaId] of order.entries()) {
+    const current = rows.find((row) => row.id === mediaId);
+    if (current?.position === position) continue;
+    const { error: updateError } = await supabase
+      .from("product_media")
+      .update({ position })
+      .eq("id", mediaId);
+    if (updateError) return { error: `Gagal mengubah urutan: ${updateError.message}` };
+  }
+
+  updateTag(CATALOG_TAG);
+  return { ok: "Urutan galeri diperbarui." };
 }
 
 export async function masuk(_prevState: ActionState, form: FormData): Promise<ActionState> {

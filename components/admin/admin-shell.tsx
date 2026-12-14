@@ -189,7 +189,7 @@ function Sidebar({
                         {variant.featured_for ? (
                           <Dot className="bg-gold" label="Varian unggulan" />
                         ) : null}
-                        {variant.photo_path ? null : (
+                        {variant.media_count > 0 ? null : (
                           <Dot className="bg-muted/60" label="Belum ada foto" />
                         )}
                         {variant.stock_status === "tersedia" ? null : (

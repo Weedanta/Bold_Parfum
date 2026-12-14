@@ -3,9 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 import { createSupabaseSessionClient, requireAdmin } from "@/lib/supabase/auth";
-import { publicPhotoUrl } from "@/lib/supabase/server";
+import { mediaUrl } from "@/lib/catalog-mapper";
+import { TRAITS, type Trait, type Weights } from "@/lib/products";
 import { ProductForm, type AdminProduct } from "@/components/admin/product-form";
-import { PhotoPanel } from "@/components/admin/photo-panel";
+import { MediaPanel, type AdminMedia } from "@/components/admin/media-panel";
 import { DangerZone } from "@/components/admin/danger-zone";
 
 /** Sama seperti /admin: rute di balik login, cangkang statis tidak berguna. */
@@ -14,13 +15,15 @@ export const instant = false;
 const COLUMNS = `
   slug, code, name, subtitle, category, family, juice,
   atmosphere_label, atmosphere_from, atmosphere_to, story,
-  longevity_min, longevity_max, sillage, photo_path, featured_for,
+  longevity_min, longevity_max, sillage, featured_for,
   sort_order, is_published, stock_status,
   product_notes (position, name, layer, onset, peak, fade),
   product_sizes (ml, price),
   product_vibes (vibe),
   product_occasions (position, label),
-  product_badges (position, label)
+  product_badges (position, label),
+  product_traits (trait, weight),
+  product_media (id, position, kind, path)
 `;
 
 type Positioned = { position: number };
@@ -57,7 +60,20 @@ export default async function EditProductPage({
     product_vibes: { vibe: AdminProduct["vibes"][number] }[];
     product_occasions: (Positioned & { label: string })[];
     product_badges: (Positioned & { label: string })[];
+    product_traits: { trait: string; weight: number }[] | null;
+    product_media: (Positioned & { id: string; kind: AdminMedia["kind"]; path: string })[] | null;
   };
+
+  const traits: Weights = {};
+  for (const entry of row.product_traits ?? []) {
+    if (TRAITS.includes(entry.trait as Trait)) traits[entry.trait as Trait] = entry.weight;
+  }
+
+  const media: AdminMedia[] = byPosition(row.product_media).map((item) => ({
+    id: item.id,
+    kind: item.kind,
+    url: mediaUrl(item.path),
+  }));
 
   const product: AdminProduct = {
     ...(data as unknown as AdminProduct),
@@ -72,6 +88,7 @@ export default async function EditProductPage({
     vibes: (row.product_vibes ?? []).map((entry) => entry.vibe),
     occasions: byPosition(row.product_occasions).map((entry) => entry.label),
     badges: byPosition(row.product_badges).map((entry) => entry.label),
+    traits,
   };
 
   return (
@@ -110,11 +127,7 @@ export default async function EditProductPage({
         </div>
 
         <div className="lg:sticky lg:top-8 lg:mt-10">
-          <PhotoPanel
-            slug={product.slug}
-            photoPath={product.photo_path}
-            photoUrl={product.photo_path ? publicPhotoUrl(product.photo_path) : null}
-          />
+          <MediaPanel slug={product.slug} media={media} />
         </div>
       </div>
     </div>

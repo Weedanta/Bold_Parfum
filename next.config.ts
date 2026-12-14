@@ -14,6 +14,15 @@ const nextConfig: NextConfig = {
   // Tanpa ini katalog akan diquery ulang pada setiap render halaman.
   cacheComponents: true,
 
+  experimental: {
+    // Unggahan galeri admin lewat Server Action: foto sampai 2 MB, video sampai
+    // 10 MB, satu berkas per permintaan. Bawaan Next hanya 1 MB, yang diam-diam
+    // menolak hampir semua foto produk. Sisa 1 MB untuk overhead multipart.
+    serverActions: { bodySizeLimit: "11mb" },
+    // proxy.ts berjalan di /admin/*, jadi body yang sama ikut disangga di sana.
+    proxyClientMaxBodySize: "11mb",
+  },
+
   images: {
     remotePatterns: supabaseHost
       ? [
