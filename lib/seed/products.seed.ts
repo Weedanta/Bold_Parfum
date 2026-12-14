@@ -15,7 +15,7 @@
  * menggerakkan Kurva Sillage: onset (mulai terasa), peak (puncak), fade (habis).
  */
 
-import type { Category, Product, Size } from "@/lib/products";
+import type { Category, Product, ProductMedia, Size, Weights } from "@/lib/products";
 
 /**
  * Tanpa `photoUrl` karena URL foto lahir dari Supabase Storage atau aset lokal
@@ -23,7 +23,10 @@ import type { Category, Product, Size } from "@/lib/products";
  * terpisah di SEED_FEATURED, dan tanpa `stock` karena semua varian bawaan
  * lahir tersedia — itu sudah jadi nilai bawaan kolomnya di database.
  */
-export type SeedProduct = Omit<Product, "photoUrl" | "featuredFor" | "stock">;
+export type SeedProduct = Omit<
+  Product,
+  "photoUrl" | "media" | "traits" | "featuredFor" | "stock"
+>;
 
 const PRICES: { ml: Size; price: number }[] = [
   { ml: 30, price: 149000 },
@@ -475,3 +478,67 @@ export const SEED_FEATURED: Record<Category, string> = {
   pria: "crown",
   wanita: "reve",
 };
+
+/**
+ * Afinitas sifat tiap varian untuk Scent Profiler, diturunkan dari pemetaan
+ * PRD 5.3. Dulu tertulis di lib/quiz.ts; sekarang hanya data awal tabel
+ * product_traits, dan bobotnya diatur lewat form varian di panel admin.
+ */
+export const SEED_TRAITS: Record<string, Weights> = {
+  crown: { elegant: 3, bold: 3, woody: 2 },
+  ether: { elegant: 3, woody: 3, misterius: 2 },
+  azur: { fresh: 3, sporty: 2 },
+  visionary: { fresh: 3, sporty: 3 },
+  ultra: { bold: 3, sweet: 3 },
+  "night-shift": { bold: 2, sweet: 3, dark: 3 },
+  eclat: { misterius: 2, fresh: 2, sweet: 2 },
+  "midnight-tide": { misterius: 3, dark: 2, fresh: 1 },
+  voyage: { elegant: 3, fresh: 3, woody: 1 },
+  muse: { floral: 3, elegant: 2, fresh: 2 },
+  twist: { fresh: 3, sweet: 2, floral: 2 },
+  reve: { elegant: 3, floral: 3 },
+  lune: { bold: 3, sweet: 3 },
+  "midnight-siren": { bold: 3, sweet: 2, dark: 2 },
+  "secret-potion": { misterius: 3, dark: 3, sweet: 2 },
+};
+
+/**
+ * Galeri awal tiap varian, urut tampil: indeks 0 adalah foto utama.
+ *
+ * Nama berkas merujuk ke `public/products/`. Seed mencatatnya di product_media
+ * sebagai `/products/<berkas>`, yaitu aset statis situs. Media yang ditambahkan
+ * lewat panel admin masuk ke bucket product-photos. `npm run upload:photos`
+ * memindahkan berkas bawaan ini ke bucket juga, kalau suatu saat diinginkan.
+ */
+export const SEED_MEDIA: Record<string, string[]> = {
+  crown: ["crown.webp", "crown-2.webp", "crown-3.webp"],
+  ether: ["ether.webp", "ether-2.webp", "ether-3.webp", "ether-4.webp"],
+  azur: ["azur.webp", "azur-2.webp", "azur-3.mp4"],
+  visionary: ["visionary.webp", "visionary-2.webp", "visionary-3.webp"],
+  ultra: ["ultra.webp", "ultra-2.webp", "ultra-3.webp", "ultra-4.webp"],
+  "night-shift": ["night-shift.webp", "night-shift-2.webp", "night-shift-3.webp", "night-shift-4.webp"],
+  eclat: ["eclat.webp", "eclat-2.webp", "eclat-3.webp", "eclat-4.webp"],
+  "midnight-tide": ["midnight-tide.webp", "midnight-tide-2.webp", "midnight-tide-3.webp"],
+  voyage: ["voyage.webp", "voyage-2.webp", "voyage-3.webp"],
+  muse: ["muse.webp", "muse-2.webp", "muse-3.webp", "muse-4.webp"],
+  reve: ["reve.webp", "reve-2.webp", "reve-3.webp"],
+  lune: ["lune.webp", "lune-2.webp", "lune-3.webp"],
+  twist: ["twist.webp", "twist-2.webp", "twist-3.webp", "twist-4.webp"],
+  "midnight-siren": [
+    "midnight-siren.webp",
+    "midnight-siren-2.webp",
+    "midnight-siren-3.webp",
+    "midnight-siren-4.webp",
+  ],
+  "secret-potion": [
+    "secret-potion.webp",
+    "secret-potion-2.webp",
+    "secret-potion-3.webp",
+    "secret-potion-4.webp",
+  ],
+};
+
+/** Jenis media dari ekstensi berkasnya. */
+export function mediaKindOf(file: string): ProductMedia["type"] {
+  return /\.(mp4|webm)$/i.test(file) ? "video" : "image";
+}
