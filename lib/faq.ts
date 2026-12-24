@@ -4,12 +4,12 @@
  */
 export const faq = [
   {
-    question: "Bagaimana cara kerja kuis Scent Profiler?",
+    question: "Bagaimana cara kerja kuis aroma?",
     answer:
-      "Kamu cukup menjawab empat pertanyaan singkat soal gaya keseharian dan suasana yang kamu suka. Dari jawaban itu, kami pilihkan varian The Bold yang karakternya paling nyambung dengan kepribadianmu, jadi kamu tidak perlu menebak-nebak istilah parfum.",
+      "Kamu cukup menjawab empat pertanyaan singkat soal gaya keseharian dan suasana yang kamu suka. Dari jawaban itu, kami pilihkan varian The Bold yang karakternya paling cocok denganmu, jadi kamu tidak perlu menebak-nebak istilah parfum.",
   },
   {
-    question: "Cara membaca grafik kurva aroma di tiap parfum itu gimana?",
+    question: "Bagaimana cara membaca grafik wangi di halaman parfum?",
     answer:
       "Wangi parfum berubah seiring waktu setelah disemprot. Grafik itu membantu kamu membayangkan perjalanannya: wangi segar di 15 menit pertama (top notes), aroma inti setelah setengah jam (heart notes), sampai wangi dasar yang menempel di kulit berjam-jam kemudian (base notes).",
   },
@@ -26,7 +26,7 @@ export const faq = [
   {
     question: "Bagaimana cara memesannya?",
     answer:
-      "Tinggal pilih ukuran botol yang kamu mau, lalu klik tombol Beli via WhatsApp. Kalau ingin beli lebih dari satu varian, masukkan dulu ke keranjang. Daftar pesananmu akan otomatis terformat rapi di chat WhatsApp admin kami.",
+      "Tinggal pilih ukuran botol yang kamu mau, lalu tekan tombol Beli lewat WhatsApp. Kalau ingin beli lebih dari satu varian, masukkan dulu ke keranjang. Daftar pesananmu sudah tertulis di chat WhatsApp, kamu tinggal menekan kirim.",
   },
   {
     question: "Kalau wanginya kurang cocok, apakah bisa ditukar?",

@@ -20,7 +20,7 @@ export type Sillage = "Lembut" | "Sedang" | "Kuat";
 export type Size = 30 | 50;
 export type ProductMedia = { type: "image" | "video"; src: string };
 
-/** Sifat yang dinilai Scent Profiler. Cerminan enum product_trait di migrasi 0005. */
+/** Sifat yang dinilai kuis aroma. Cerminan enum product_trait di migrasi 0005. */
 export type Trait =
   | "misterius"
   | "fresh"
@@ -56,7 +56,7 @@ export const TRAIT_LABELS: Record<Trait, string> = {
   woody: "Woody",
   floral: "Floral",
   sporty: "Sporty",
-  dark: "Gelap",
+  dark: "Malam",
 };
 
 /**
@@ -98,13 +98,13 @@ export type Product = {
   badges: string[];
   /**
    * URL foto utama, yaitu foto pertama di `media`, atau null kalau varian belum
-   * punya foto. Saat null, BottleImage menggambar siluet botol, bukan meminta
+   * punya foto. Saat null, ProductPhoto menggambar label tumpuknya, bukan meminta
    * gambar yang tidak ada.
    */
   photoUrl: string | null;
   /** Galeri foto dan video, urut tampil. Diatur di panel admin. */
   media: ProductMedia[];
-  /** Afinitas sifat untuk Scent Profiler. Kosong berarti tidak pernah jadi hasil kuis. */
+  /** Afinitas sifat untuk kuis aroma. Kosong berarti tidak pernah jadi hasil kuis. */
   traits: Weights;
   /** Ketersediaan varian. Lihat tipe Stock di atas. */
   stock: Stock;
@@ -140,7 +140,7 @@ export type CatalogEntry = Pick<
   // Ikut dikirim karena keranjang hidup di sisi client dan harus tahu mana baris
   // yang tidak bisa dipesan, tanpa memanggil server lagi.
   | "stock"
-  // Dipakai Scent Profiler yang menghitung hasilnya di browser.
+  // Dipakai kuis yang menghitung hasilnya di browser.
   | "traits"
 >;
 
@@ -165,33 +165,33 @@ export function toCatalogEntry(product: Product): CatalogEntry {
 export const VIBE_LABELS: Record<Vibe, string> = {
   fresh: "Fresh",
   woody: "Woody",
-  sweet: "Sweet",
+  sweet: "Manis",
   floral: "Floral",
-  dark: "Dark / Nightlife",
+  dark: "Malam",
 };
 
 export const STOCK_LABELS: Record<Stock, string> = {
   tersedia: "Tersedia",
-  kosong: "Stok Kosong",
+  kosong: "Stok kosong",
   preorder: "Preorder",
 };
 
 export const CATEGORY_LABELS: Record<Category, string> = {
-  pria: "For Him",
-  wanita: "For Her",
+  pria: "Pria",
+  wanita: "Wanita",
 };
 
 export const LAYER_LABELS: Record<Layer, string> = {
-  top: "Top",
-  heart: "Heart",
-  base: "Base",
+  top: "Awal",
+  heart: "Inti",
+  base: "Dasar",
 };
 
-/** Penjelasan tiap lapisan, kalimatnya dari PRD 5.5 */
+/** Penjelasan tiap lapisan. Istilah aslinya tetap disebut untuk yang sudah mengenalnya. */
 export const LAYER_CAPTIONS: Record<Layer, string> = {
-  top: "Aroma awal, 15 menit pertama",
-  heart: "Inti aroma, muncul setelah 30 menit",
-  base: "Aroma dasar, bertahan setelah 2 jam",
+  top: "Top notes, tercium di menit-menit pertama",
+  heart: "Heart notes, muncul setelah sekitar 30 menit",
+  base: "Base notes, tersisa di kulit setelah 2 jam",
 };
 
 /** Nilai yang sah untuk tiap enum, dipakai validator saat memetakan baris DB. */

@@ -1,5 +1,5 @@
 /**
- * Scent Profiler, 4 pertanyaan, teks diambil dari website 20plan.md Bagian 2.
+ * Kuis aroma, 4 pertanyaan, teks diambil dari website 20plan.md Bagian 2.
  *
  * Skoring memakai bobot sifat, bukan tabel if/else. Tiap jawaban menambah poin
  * ke beberapa sifat, tiap produk punya afinitas sifat sendiri, pemenangnya adalah
@@ -35,7 +35,6 @@ export type QuizOption = {
 
 export type QuizQuestion = {
   id: string;
-  eyebrow: string;
   prompt: string;
   options: QuizOption[];
 };
@@ -43,16 +42,14 @@ export type QuizQuestion = {
 export const questions: QuizQuestion[] = [
   {
     id: "target",
-    eyebrow: "Langkah awal",
-    prompt: "Parfum ini nantinya mau dipakai siapa?",
+    prompt: "Parfum ini untuk siapa?",
     options: [
-      { id: "a", label: "Saya mencari parfum pria (For Him)", category: "pria" },
-      { id: "b", label: "Saya mencari parfum wanita (For Her)", category: "wanita" },
+      { id: "a", label: "Pria", category: "pria" },
+      { id: "b", label: "Wanita", category: "wanita" },
     ],
   },
   {
     id: "presence",
-    eyebrow: "Kesan pertama",
     prompt: "Kalau lagi datang ke acara atau tempat baru, biasanya kamu tipe yang gimana?",
     options: [
       {
@@ -67,7 +64,7 @@ export const questions: QuizQuestion[] = [
       },
       {
         id: "c",
-        label: "Tampil percaya diri dan nggak ragu jadi pusat perhatian",
+        label: "Tampil percaya diri dan tidak ragu jadi pusat perhatian",
         weights: { bold: 3, sweet: 1 },
       },
       {
@@ -79,7 +76,6 @@ export const questions: QuizQuestion[] = [
   },
   {
     id: "drive",
-    eyebrow: "Suasana hati",
     prompt: "Hal apa yang paling bikin kamu bersemangat akhir-akhir ini?",
     options: [
       {
@@ -106,7 +102,6 @@ export const questions: QuizQuestion[] = [
   },
   {
     id: "secret",
-    eyebrow: "Sisi personal",
     prompt: "Kalau orang sudah kenal dekat, sisi apa yang paling sering mereka lihat dari kamu?",
     options: [
       {

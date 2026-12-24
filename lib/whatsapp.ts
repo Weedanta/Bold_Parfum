@@ -29,7 +29,7 @@ export function whatsappProductLink(
   }
 
   if (options?.fromQuiz) {
-    lines.push("", `Varian ini hasil dari Scent Profiler di ${site.url}`);
+    lines.push("", `Varian ini hasil kuis aroma di ${site.url}`);
   }
 
   lines.push("", "Mohon info ketersediaan dan ongkos kirimnya. Terima kasih.");
@@ -60,4 +60,9 @@ export function whatsappCartLink(items: CartItem[], catalog: readonly CatalogEnt
 
 export function whatsappGeneralLink() {
   return waLink(`Halo ${site.name}, saya mau tanya soal parfumnya.`);
+}
+
+/** Untuk varian yang stoknya habis: percakapannya menunggu kabar, bukan memesan. */
+export function whatsappRestockLink(name: string, ml: Size) {
+  return waLink(`Halo ${site.name}, tolong kabari saya kalau ${name} ${ml} ml sudah tersedia lagi.`);
 }

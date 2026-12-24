@@ -1,7 +1,6 @@
 import { cacheLife, cacheTag } from "next/cache";
 
 import {
-  CATEGORIES,
   findInCatalog,
   toCatalogEntry,
   type CatalogEntry,
@@ -89,16 +88,4 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
 /** Daftar ringkas untuk komponen client, lihat CatalogProvider. */
 export async function getCatalogEntries(): Promise<CatalogEntry[]> {
   return (await getCatalog()).map(toCatalogEntry);
-}
-
-/**
- * Varian unggulan, satu per kategori, urut For Him lalu For Her.
- * Kosong kalau klien belum menandai satu pun di dashboard.
- */
-export async function getFeaturedProducts(): Promise<Product[]> {
-  const catalog = await getCatalog();
-  return CATEGORIES.flatMap((category) => {
-    const match = catalog.find((product) => product.featuredFor === category);
-    return match ? [match] : [];
-  });
 }

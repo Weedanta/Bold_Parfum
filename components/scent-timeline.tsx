@@ -23,19 +23,18 @@ import {
   timeTicks,
   type Box,
 } from "@/lib/sillage";
-import { gsap, useGsapScope } from "@/components/motion/use-gsap";
 
-const BOX: Box = { width: 720, height: 240, padTop: 14, padBottom: 26 };
+const BOX: Box = { width: 720, height: 240, padTop: 30, padBottom: 26 };
 
 /**
- * Tiap lapisan diberi tint sendiri, bukan sekadar opasitas berbeda. Dengan warna
- * yang nyaris sama, ketiga kurva tidak bisa dibedakan dan grafiknya berhenti
- * menyampaikan apa pun.
+ * Tiap lapisan diberi campuran warna sendiri, bukan sekadar opasitas berbeda.
+ * Namanya juga ditulis di puncak kurva, jadi warna tidak pernah jadi
+ * satu-satunya pembeda.
  */
 const LAYER_STYLE = {
-  top: { fill: 0.26, stroke: 1, mix: "62%, #ffffff" },
-  heart: { fill: 0.2, stroke: 0.75, mix: "100%, #ffffff" },
-  base: { fill: 0.14, stroke: 0.5, mix: "78%, #2b2721" },
+  top: { fill: 0.3, mix: "45%, #ffffff" },
+  heart: { fill: 0.3, mix: "88%, #ffffff" },
+  base: { fill: 0.24, mix: "62%, #6b6b6b" },
 } as const;
 
 function layerColor(juice: string, layer: Layer) {
@@ -48,11 +47,10 @@ type Props = {
 };
 
 /**
- * Kurva Sillage: bagaimana aroma berubah sepanjang hari.
+ * Bagaimana wangi berubah sepanjang hari.
  *
- * Menggantikan piramida aroma konvensional. Alasannya ada di PRD sendiri: PRD
- * mendefinisikan ketiga lapisan lewat waktu dan menjanjikan longevity 8-12 jam,
- * dan durasi persis itulah informasi yang hilang saat orang belanja parfum online.
+ * Menggantikan piramida aroma: piramida tidak bisa menunjukkan durasi, padahal
+ * berapa lama sesuatu tercium itulah yang tidak bisa ditebak dari layar.
  */
 export function ScentTimeline({ product, className }: Props) {
   const [activeNote, setActiveNote] = useState<Note | null>(null);
@@ -120,52 +118,19 @@ export function ScentTimeline({ product, className }: Props) {
     [activeNote, max],
   );
 
-  const ref = useGsapScope<HTMLDivElement>(
-    ({ root, reduced }) => {
-      const strokes = root.querySelectorAll<SVGPathElement>(
-        "[data-curve-stroke]",
-      );
-      const fills = root.querySelectorAll<SVGPathElement>("[data-curve-fill]");
-      if (reduced || strokes.length === 0) return;
-
-      gsap.set(fills, { opacity: 0 });
-      strokes.forEach((path) => {
-        const length = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
-      });
-
-      gsap
-        .timeline({
-          scrollTrigger: { trigger: root, start: "top 80%", once: true },
-        })
-        .to(strokes, {
-          strokeDashoffset: 0,
-          duration: 1.6,
-          ease: "power2.inOut",
-          stagger: 0.14,
-        })
-        .to(
-          fills,
-          { opacity: 1, duration: 0.8, ease: "power2.out", stagger: 0.1 },
-          "-=1.1",
-        );
-    },
-    [product.notes],
-  );
-
   const description = `Grafik intensitas aroma ${product.name} dari menit pertama sampai jam ke-${Math.round(max / 60)}.`;
 
   return (
     <figure className={className}>
       <div
-        ref={ref}
         className="relative touch-pan-y"
         onPointerMove={readCurve}
         onPointerLeave={() => setScrub(null)}
       >
         <svg
           viewBox={`0 0 ${BOX.width} ${BOX.height}`}
-          className="h-auto w-full"
+          preserveAspectRatio="none"
+          className="h-56 w-full sm:h-auto sm:aspect-3/1"
           role="img"
           aria-label={description}
         >
@@ -179,6 +144,7 @@ export function ScentTimeline({ product, className }: Props) {
                 y1={0}
                 y2={BOX.height - BOX.padBottom}
                 stroke="var(--color-line)"
+                vectorEffect="non-scaling-stroke"
                 strokeWidth={1}
               />
             );
@@ -190,6 +156,7 @@ export function ScentTimeline({ product, className }: Props) {
             y1={BOX.height - BOX.padBottom}
             y2={BOX.height - BOX.padBottom}
             stroke="var(--color-line)"
+                vectorEffect="non-scaling-stroke"
             strokeWidth={1}
           />
 
@@ -200,18 +167,16 @@ export function ScentTimeline({ product, className }: Props) {
             return (
               <g key={layer}>
                 <path
-                  data-curve-fill
                   d={areaPath(points, BOX)}
                   fill={layerColor(product.juice, layer)}
                   fillOpacity={style.fill}
                 />
                 <path
-                  data-curve-stroke
                   d={linePath(points, BOX)}
                   fill="none"
                   stroke={layerColor(product.juice, layer)}
-                  strokeOpacity={style.stroke}
                   strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
                   strokeLinecap="round"
                 />
               </g>
@@ -222,8 +187,9 @@ export function ScentTimeline({ product, className }: Props) {
             <path
               d={highlight}
               fill="none"
-              stroke="var(--color-gold-bright)"
-              strokeWidth={2.5}
+              stroke="var(--color-ink)"
+              strokeWidth={3}
+              vectorEffect="non-scaling-stroke"
               strokeLinecap="round"
             />
           ) : null}
@@ -246,8 +212,10 @@ export function ScentTimeline({ product, className }: Props) {
               />
             ))}
             <span
-              className="absolute top-0 left-2 font-mono text-[10px] tracking-widest whitespace-nowrap"
-              style={{ color: product.juice }}
+              className={cn(
+                "absolute top-0 rounded-sm bg-ink px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap text-ground tabular-nums",
+                scrub! > 0.85 ? "right-2" : "left-2",
+              )}
             >
               {shortDuration(reading.time)}
             </span>
@@ -261,23 +229,24 @@ export function ScentTimeline({ product, className }: Props) {
           {markers.map((marker) => (
             <span
               key={marker.layer}
-              className="absolute -translate-x-1/2 -translate-y-[150%] font-display text-sm font-light whitespace-nowrap italic"
-              style={{
-                left: `${marker.left}%`,
-                top: `${marker.top}%`,
-                color: layerColor(product.juice, marker.layer),
-              }}
+              className="absolute -translate-x-1/2 -translate-y-[150%] text-xs font-semibold whitespace-nowrap sm:text-sm"
+              style={{ left: `${marker.left}%`, top: `${marker.top}%` }}
             >
               {LAYER_LABELS[marker.layer]}
             </span>
           ))}
         </div>
 
-        <div className="relative mt-1 h-4" aria-hidden="true">
+        <div className="relative mt-1 h-5" aria-hidden="true">
           {ticks.map((tick) => (
             <span
               key={tick}
-              className="absolute -translate-x-1/2 font-mono text-[10px] tracking-widest text-muted"
+              className={cn(
+                "absolute text-xs whitespace-nowrap text-muted tabular-nums",
+                tick === 0 ? "" : tick === max ? "-translate-x-full" : "-translate-x-1/2",
+                // Di layar sempit 15 dan 30 menit terlalu rapat untuk dua label.
+                tick === 30 && "max-sm:hidden",
+              )}
               style={{ left: `${timeToUnit(tick, max) * 100}%` }}
             >
               {tickLabel(tick)}
@@ -286,34 +255,26 @@ export function ScentTimeline({ product, className }: Props) {
         </div>
       </div>
 
-      <figcaption className="mt-8">
-        <p className="min-h-5 text-sm text-muted" aria-live="polite">
+      <figcaption className="mt-6">
+        <p className="min-h-6 text-sm text-muted" aria-live="polite">
           {reading
-            ? `Setelah ${formatDuration(Math.round(reading.time))}, yang masih terasa:`
-            : "Arahkan kursor ke grafik untuk membaca aroma pada waktu tertentu."}
+            ? `${formatDuration(Math.round(reading.time))} setelah disemprot, yang tercium ditandai di bawah.`
+            : "Geser di atas grafik untuk melihat bahan mana yang tercium pada jam tertentu."}
         </p>
 
-        {/* Tiga lapisan disusun sebagai baris bergaris rambut, bukan tiga kolom
-            kembar: nama lapisan dan note-nya dibaca berdampingan, seperti daftar
-            isi botol, dan baris yang note-nya banyak boleh lebih tinggi. */}
-        <div className="mt-8 border-b border-line">
+        <div className="mt-6 grid gap-8 md:grid-cols-3">
           {LAYERS.map((layer) => (
-            <div
-              key={layer}
-              className="grid gap-4 border-t border-line py-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-10 md:py-7"
-            >
-              <div>
-                <p className="flex items-center gap-3 font-display text-2xl font-light text-ink">
-                  <span
-                    aria-hidden="true"
-                    className="h-px w-7"
-                    style={{ backgroundColor: layerColor(product.juice, layer) }}
-                  />
-                  {LAYER_LABELS[layer]}
-                </p>
-                <p className="mt-2 text-caption text-muted">{LAYER_CAPTIONS[layer]}</p>
-              </div>
-              <ul className="flex flex-wrap content-start gap-1.5 md:pt-1">
+            <div key={layer}>
+              <p className="flex items-center gap-2.5 font-semibold">
+                <span
+                  aria-hidden="true"
+                  className="size-3 rounded-full"
+                  style={{ backgroundColor: layerColor(product.juice, layer) }}
+                />
+                {LAYER_LABELS[layer]}
+              </p>
+              <p className="mt-1 text-caption text-muted">{LAYER_CAPTIONS[layer]}</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
                 {product.notes
                   .filter((note) => note.layer === layer)
                   .map((note) => {
@@ -327,28 +288,16 @@ export function ScentTimeline({ product, className }: Props) {
                           onMouseLeave={() => setActiveNote(null)}
                           onFocus={() => setActiveNote(note)}
                           onBlur={() => setActiveNote(null)}
-                          onClick={() => setActiveNote(isActive ? null : note)}
-                          aria-pressed={isActive}
-                          style={
-                            !isActive && reading && inReading
-                              ? {
-                                  borderColor: product.juice,
-                                  color: "var(--color-ink)",
-                                }
-                              : undefined
-                          }
+                          onClick={() => setActiveNote(note)}
                           className={cn(
-                            "flex min-h-9 items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-sm transition-[color,border-color,background-color,opacity] duration-300",
-                            isActive
-                              ? "border-gold-bright bg-gold-bright/10 text-ink"
-                              : "border-line text-muted hover:border-ink/30 hover:text-ink",
-                            reading && !inReading && "opacity-30",
+                            "min-h-10 rounded-md border px-3 text-sm transition-colors",
+                            isActive || (reading && inReading)
+                              ? "border-ink bg-ink text-ground"
+                              : "border-line hover:border-ink",
+                            reading && !inReading && "text-faint",
                           )}
                         >
                           {note.name}
-                          <span className="font-mono text-[10px] text-faint">
-                            {shortDuration(note.onset)}
-                          </span>
                         </button>
                       </li>
                     );
@@ -370,7 +319,7 @@ export function ScentTimeline({ product, className }: Props) {
           <caption>{description}</caption>
           <thead>
             <tr>
-              <th scope="col">Note</th>
+              <th scope="col">Bahan</th>
               <th scope="col">Lapisan</th>
               <th scope="col">Mulai terasa</th>
               <th scope="col">Bertahan sampai</th>

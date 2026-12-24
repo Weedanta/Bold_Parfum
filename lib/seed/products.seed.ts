@@ -480,7 +480,7 @@ export const SEED_FEATURED: Record<Category, string> = {
 };
 
 /**
- * Afinitas sifat tiap varian untuk Scent Profiler, diturunkan dari pemetaan
+ * Afinitas sifat tiap varian untuk kuis aroma, diturunkan dari pemetaan
  * PRD 5.3. Dulu tertulis di lib/quiz.ts; sekarang hanya data awal tabel
  * product_traits, dan bobotnya diatur lewat form varian di panel admin.
  */

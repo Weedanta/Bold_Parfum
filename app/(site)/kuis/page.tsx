@@ -1,21 +1,18 @@
 import type { Metadata } from "next";
 
 import { site } from "@/lib/site";
-import { ScentProfiler } from "@/components/quiz/scent-profiler";
+import { ScentQuiz } from "@/components/quiz/scent-quiz";
+
+const description =
+  "Jawab empat pertanyaan singkat soal keseharianmu, dan kami pilihkan parfum The Bold yang paling cocok.";
 
 export const metadata: Metadata = {
-  title: "Scent Profiler",
-  description:
-    "Empat pertanyaan santai untuk menemukan varian The Bold yang paling pas dengan kepribadian dan keseharianmu.",
+  title: "Kuis aroma",
+  description,
   alternates: { canonical: "/kuis" },
-  openGraph: {
-    title: `Scent Profiler | ${site.name}`,
-    description:
-      "Empat pertanyaan, satu aroma signature. Temukan varian The Bold yang paling menggambarkan karakter Anda.",
-    url: "/kuis",
-  },
+  openGraph: { title: `Kuis aroma | ${site.name}`, description, url: "/kuis" },
 };
 
 export default function QuizPage() {
-  return <ScentProfiler />;
+  return <ScentQuiz />;
 }
