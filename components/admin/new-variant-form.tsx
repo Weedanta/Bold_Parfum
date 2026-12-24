@@ -1,118 +1,80 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 
-import { buatVarian, type ActionState } from "@/app/admin/actions";
-import { CATEGORIES, CATEGORY_LABELS } from "@/lib/products";
-import { Field, Select, TextInput } from "@/components/admin/form-fields";
+import { buatVarian } from "@/app/admin/actions";
+import { Choice, Field, PriceInput, TextInput } from "@/components/admin/form-fields";
+import { useSave } from "@/components/admin/use-save";
 import { Button } from "@/components/ui/button";
+import { toSlug } from "@/lib/admin-variant";
+import { CATEGORIES, CATEGORY_LABELS, SIZES } from "@/lib/products";
 
 /**
- * Mengubah "Midnight Oud" menjadi "midnight-oud".
+ * Form varian baru: hanya nama, untuk siapa, dan harga.
  *
- * Sengaja hanya membuang yang jelas tidak boleh ada di URL, bukan mentransliterasi
- * apa pun. Nama varian di sini selalu ASCII, dan slug yang ditebak terlalu pintar
- * lebih sulit diprediksi admin daripada slug yang bisa ia perbaiki sendiri.
+ * Kode dan alamat halaman sudah terisi sendiri. Alamat ikut mengetik bersama nama
+ * sampai admin menyuntingnya; setelah itu ia tidak ditimpa lagi.
  */
-function keSlug(nama: string) {
-  return nama
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
-/**
- * Form varian baru.
- *
- * Empat pertanyaan saja. Sisanya diisi nilai bawaan di database dan dilengkapi di
- * form edit, yang langsung terbuka begitu varian ini tersimpan.
- *
- * Slug ikut mengetik bersama nama sampai admin menyentuhnya sendiri. Setelah itu
- * ia berhenti mengikuti: slug yang sudah diperbaiki tangan tidak boleh ditimpa
- * lagi oleh ketikan berikutnya di kolom nama.
- */
-export function NewVariantForm() {
-  const [state, action, pending] = useActionState<ActionState, FormData>(buatVarian, {});
+export function NewVariantForm({ code }: { code: string }) {
+  const { formRef, state, pending, onSubmit } = useSave(buatVarian);
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
-  const [slugDisunting, setSlugDisunting] = useState(false);
+  const [customSlug, setCustomSlug] = useState<string>();
+  const slug = customSlug ?? toSlug(name);
 
   return (
-    <form action={action} className="mt-10 flex max-w-2xl flex-col gap-10">
-      <section className="grid gap-5 sm:grid-cols-2">
-        <Field label="Nama">
-          <TextInput
-            name="name"
-            value={name}
-            onChange={(event) => {
-              setName(event.target.value);
-              if (!slugDisunting) setSlug(keSlug(event.target.value));
-            }}
-            placeholder="Midnight Oud"
-            required
-          />
-        </Field>
+    <form
+      ref={formRef}
+      onSubmit={onSubmit}
+      className="mt-6 flex flex-col gap-6 rounded-lg border border-line bg-panel p-4 sm:p-6"
+    >
+      <Field label="Nama">
+        <TextInput
+          name="name"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          placeholder="Misalnya Midnight Oud"
+          autoComplete="off"
+          required
+        />
+      </Field>
 
-        <Field label="Kode" hint="Nomor urut varian, misalnya TB-14.">
-          <TextInput name="code" placeholder="TB-14" required />
-        </Field>
+      <Choice
+        name="category"
+        legend="Untuk"
+        options={CATEGORIES.map((value) => ({ value, label: CATEGORY_LABELS[value] }))}
+        defaultValue="pria"
+      />
 
-        <Field label="Slug" hint="Dipakai di alamat halaman: /koleksi/slug.">
+      <div className="grid gap-5 sm:grid-cols-2">
+        {SIZES.map((ml) => (
+          <PriceInput key={ml} ml={ml} />
+        ))}
+      </div>
+
+      <div className="grid gap-5 border-t border-line pt-6 sm:grid-cols-2">
+        <Field label="Kode" hint="Terisi otomatis, melanjutkan nomor terakhir.">
+          <TextInput name="code" defaultValue={code} required />
+        </Field>
+        <Field label="Alamat halaman" hint={`/koleksi/${slug || "nama-varian"}`}>
           <TextInput
             name="slug"
             value={slug}
-            onChange={(event) => {
-              setSlug(event.target.value);
-              setSlugDisunting(true);
-            }}
+            onChange={(event) => setCustomSlug(event.target.value || undefined)}
             spellCheck={false}
             required
           />
         </Field>
-
-        <Field label="Koleksi">
-          <Select name="category" defaultValue="pria">
-            {CATEGORIES.map((category) => (
-              <option key={category} value={category}>
-                {CATEGORY_LABELS[category]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </section>
-
-      <fieldset>
-        <legend className="text-base text-ink">Harga</legend>
-        <p className="mt-2 text-caption text-muted">
-          Rupiah, tanpa titik. Kosongkan salah satunya kalau ukuran itu tidak dijual, tapi
-          minimal satu harus terisi.
-        </p>
-
-        <div className="mt-4 grid gap-5 sm:grid-cols-2">
-          <Field label="30 ml">
-            <TextInput name="price_30" type="number" min={0} placeholder="149000" />
-          </Field>
-          <Field label="50 ml">
-            <TextInput name="price_50" type="number" min={0} placeholder="219000" />
-          </Field>
-        </div>
-      </fieldset>
-
-      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <Button type="submit" disabled={pending}>
-          {pending ? "Membuat…" : "Buat varian"}
-        </Button>
-
-        <p className="text-caption text-faint">
-          Varian dibuat dalam keadaan disembunyikan sampai kamu menayangkannya.
-        </p>
-
-        {state.error ? (
-          <p role="alert" className="w-full text-sm text-red-300">
-            {state.error}
-          </p>
-        ) : null}
       </div>
+
+      {state.error ? (
+        <p role="alert" className="text-sm font-semibold text-danger">
+          {state.error}
+        </p>
+      ) : null}
+
+      <Button type="submit" disabled={pending} className="self-start">
+        {pending ? "Membuat…" : "Buat varian"}
+      </Button>
     </form>
   );
 }
