@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
-import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/page-open-graph";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Koleksi",
     description,
     alternates: { canonical: "/koleksi" },
-    openGraph: { title: `Koleksi | ${site.name}`, description, url: "/koleksi" },
+    openGraph: pageOpenGraph({ title: "Koleksi", description, url: "/koleksi" }),
   };
 }
 

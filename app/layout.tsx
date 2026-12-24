@@ -64,11 +64,8 @@ export const metadata: Metadata = {
     title: `${site.name}, ${site.tagline}`,
     description: site.description,
   },
-  twitter: {
-    card: "summary_large_image",
-    title: `${site.name}, ${site.tagline}`,
-    description: site.description,
-  },
+  // Judul, deskripsi, dan foto diambil Next dari openGraph tiap halaman.
+  twitter: { card: "summary_large_image" },
   robots: {
     index: true,
     follow: true,

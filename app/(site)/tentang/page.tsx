@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
-import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/page-open-graph";
 import { faq } from "@/lib/faq";
 import { getCatalog } from "@/lib/catalog";
 import { whatsappGeneralLink } from "@/lib/whatsapp";
@@ -15,12 +15,12 @@ export const metadata: Metadata = {
   description:
     "Cerita di balik nama The Bold: meracik parfum kualitas dunia dengan karakter yang disesuaikan untuk individu yang berani tampil beda.",
   alternates: { canonical: "/tentang" },
-  openGraph: {
-    title: `Tentang | ${site.name}`,
+  openGraph: pageOpenGraph({
+    title: "Tentang",
     description:
       "Cerita di balik nama The Bold dan komitmen kami pada kualitas setara parfum kelas dunia.",
     url: "/tentang",
-  },
+  }),
 };
 
 export default async function AboutPage() {
