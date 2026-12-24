@@ -1,16 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Trash2, Upload } from "lucide-react";
 
-import {
-  geserMedia,
-  hapusMedia,
-  unggahMedia,
-  type ActionState,
-} from "@/app/admin/actions";
-import { Button } from "@/components/ui/button";
+import { geserMedia, hapusMedia, unggahMedia, type ActionState } from "@/app/admin/actions";
+import { cn } from "@/lib/utils";
 
 export type AdminMedia = {
   id: string;
@@ -18,179 +13,236 @@ export type AdminMedia = {
   url: string;
 };
 
+const ACCEPT = "image/webp,image/jpeg,image/png,video/mp4,video/webm";
+/** Di bawah batas 2 MB milik server, menyisakan ruang untuk hasil kompresi. */
+const SHRINK_ABOVE = 1.8 * 1024 * 1024;
+const MAX_EDGE = 2000;
+
 /**
- * Galeri foto dan video satu varian.
+ * Foto dari ponsel biasanya di atas 2 MB. Daripada ditolak, ia dikecilkan dulu di
+ * browser. Kalau browser tidak bisa membacanya, berkas asli dikirim apa adanya
+ * dan server yang menjelaskan masalahnya.
+ */
+async function shrink(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.size <= SHRINK_ABOVE) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", 0.85),
+    );
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name, { type: blob.type });
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Foto dan video satu varian. Tiap tindakan langsung tersimpan, terpisah dari
+ * tombol Simpan di form.
  *
- * Media teratas adalah foto utama: dipakai kartu koleksi, hasil kuis, dan gambar
- * share. Urutan diatur dengan tombol naik/turun, bukan seret-lepas, supaya tetap
- * bisa dipakai dengan jari di ponsel dan dengan keyboard.
- *
- * Batas ukuran diperiksa di tiga lapis: `accept` di input menyaring pemilih
- * berkas, Server Action menolak berkas yang lolos (foto 2 MB, video 10 MB), dan
- * bucket Supabase menolak yang lolos keduanya.
+ * Urutan diatur dengan tombol, bukan seret-lepas, supaya bisa dipakai dengan jari
+ * di ponsel dan dengan keyboard.
  */
 export function MediaPanel({ slug, media }: { slug: string; media: AdminMedia[] }) {
   const router = useRouter();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [uploading, startUpload] = useTransition();
-  const [uploadState, setUploadState] = useState<ActionState>({});
+  const [busy, startTransition] = useTransition();
   const [progress, setProgress] = useState<string>();
+  const [notice, setNotice] = useState<ActionState>({});
+  const [dragging, setDragging] = useState(false);
 
-  const [moveState, move, moving] = useActionState<ActionState, FormData>(geserMedia, {});
-  const [removeState, remove, removing] = useActionState<ActionState, FormData>(hapusMedia, {});
+  // Kartu koleksi memakai gambar pertama; video tidak bisa jadi sampul.
+  const coverId = media.find((item) => item.kind === "image")?.id;
 
-  const busy = uploading || moving || removing;
-  const error = uploadState.error ?? moveState.error ?? removeState.error;
-  const ok = uploadState.ok ?? removeState.ok ?? moveState.ok;
-
-  function upload() {
-    const files = Array.from(fileInput.current?.files ?? []);
-    if (files.length === 0) {
-      setUploadState({ error: "Pilih dulu berkasnya." });
-      return;
-    }
-
-    startUpload(async () => {
+  function upload(files: File[]) {
+    if (files.length === 0 || busy) return;
+    setNotice({});
+    startTransition(async () => {
       const errors: string[] = [];
       let added = 0;
 
-      // Satu per satu, berurutan: urutan di galeri mengikuti urutan pilihan, dan
-      // tiap permintaan tetap kecil.
+      // Satu per satu, berurutan: urutan galeri mengikuti urutan pilihan, dan tiap
+      // permintaan tetap di bawah batas ukuran Server Action.
       for (const [index, file] of files.entries()) {
         setProgress(`Mengunggah ${index + 1} dari ${files.length}…`);
-        const form = new FormData();
-        form.set("slug", slug);
-        form.set("media", file);
-        const result = await unggahMedia({}, form);
-        if (result.error) errors.push(result.error);
-        else added += 1;
+        try {
+          const form = new FormData();
+          form.set("slug", slug);
+          form.set("media", await shrink(file));
+          const result = await unggahMedia({}, form);
+          if (result.error) errors.push(result.error);
+          else added += 1;
+        } catch {
+          errors.push(`${file.name}: gagal terkirim. Periksa koneksi, lalu coba lagi.`);
+        }
       }
 
       setProgress(undefined);
-      if (fileInput.current) fileInput.current.value = "";
-      setUploadState(
-        errors.length > 0
-          ? { error: errors.join(" ") }
-          : { ok: `${added} berkas ditambahkan ke galeri.` },
-      );
+      setNotice({
+        ok: added > 0 ? `${added} berkas ditambahkan.` : undefined,
+        error: errors.length > 0 ? errors.join(" ") : undefined,
+      });
       router.refresh();
     });
   }
 
+  function run(action: typeof geserMedia, fields: Record<string, string>) {
+    setNotice({});
+    startTransition(async () => {
+      const form = new FormData();
+      for (const [key, value] of Object.entries(fields)) form.set(key, value);
+      setNotice(await action({}, form));
+    });
+  }
+
   return (
-    <section className="rounded-2xl border border-line bg-surface p-5">
-      <h2 className="text-base text-ink">Galeri</h2>
-      <p className="mt-1 text-caption text-faint">
-        Media teratas jadi foto utama di kartu koleksi dan hasil kuis.
-      </p>
+    <div>
+      {media.length > 0 ? (
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {media.map((item, index) => {
+            const label = `${item.kind === "video" ? "video" : "foto"} ${index + 1}`;
+            const isCover = item.id === coverId;
+            return (
+              <li key={item.id} className="overflow-hidden rounded-md border border-line">
+                <div className="relative aspect-4/5 bg-raised">
+                  {item.kind === "video" ? (
+                    <video
+                      src={item.url}
+                      muted
+                      playsInline
+                      controls
+                      preload="metadata"
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element -- pratinjau panel, sumbernya bisa aset lokal atau bucket
+                    <img
+                      src={item.url}
+                      alt={`Pratinjau ${label}`}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
+                  )}
+                </div>
 
-      {media.length === 0 ? (
-        <p className="mt-4 rounded-xl border border-line bg-obsidian p-4 text-center text-caption text-muted">
-          Belum ada foto. Situs menampilkan siluet botol.
-        </p>
-      ) : (
-        <ol className="mt-4 flex flex-col gap-2">
-          {media.map((item, index) => (
-            <li
-              key={item.id}
-              className="flex items-center gap-2 rounded-xl border border-line bg-obsidian p-2"
-            >
-              <div className="size-14 shrink-0 overflow-hidden rounded-lg bg-surface">
-                {item.kind === "video" ? (
-                  <video src={item.url} muted playsInline className="size-full object-cover" />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element -- pratinjau kecil, sumbernya bisa aset lokal atau bucket
-                  <img src={item.url} alt="" className="size-full object-cover" />
-                )}
-              </div>
+                <div className="flex min-h-11 items-center px-3 text-sm">
+                  {isCover ? (
+                    <span className="font-semibold">Foto utama</span>
+                  ) : item.kind === "image" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => run(geserMedia, { id: item.id, direction: "first" })}
+                      className="link min-h-11 disabled:opacity-50"
+                    >
+                      Jadikan utama
+                    </button>
+                  ) : (
+                    <span className="text-muted">Video</span>
+                  )}
+                </div>
 
-              <span className="min-w-0 flex-1 text-caption text-muted">
-                {index === 0 ? "Utama" : item.kind === "video" ? "Video" : `Foto ${index + 1}`}
-              </span>
-
-              <form action={move}>
-                <input type="hidden" name="id" value={item.id} />
-                <input type="hidden" name="direction" value="up" />
-                <IconButton label="Geser ke atas" disabled={busy || index === 0}>
-                  <ArrowUp className="size-4" />
-                </IconButton>
-              </form>
-              <form action={move}>
-                <input type="hidden" name="id" value={item.id} />
-                <input type="hidden" name="direction" value="down" />
-                <IconButton label="Geser ke bawah" disabled={busy || index === media.length - 1}>
-                  <ArrowDown className="size-4" />
-                </IconButton>
-              </form>
-              <form
-                action={remove}
-                onSubmit={(event) => {
-                  if (!window.confirm("Hapus media ini dari galeri?")) event.preventDefault();
-                }}
-              >
-                <input type="hidden" name="id" value={item.id} />
-                <IconButton label="Hapus" disabled={busy} danger>
-                  <Trash2 className="size-4" />
-                </IconButton>
-              </form>
-            </li>
-          ))}
+                <div className="flex border-t border-line">
+                  <IconButton
+                    label={`Geser ${label} ke depan`}
+                    disabled={busy || index === 0}
+                    onClick={() => run(geserMedia, { id: item.id, direction: "up" })}
+                  >
+                    <ArrowLeft className="size-4" />
+                  </IconButton>
+                  <IconButton
+                    label={`Geser ${label} ke belakang`}
+                    disabled={busy || index === media.length - 1}
+                    onClick={() => run(geserMedia, { id: item.id, direction: "down" })}
+                  >
+                    <ArrowRight className="size-4" />
+                  </IconButton>
+                  <IconButton
+                    label={`Hapus ${label}`}
+                    disabled={busy}
+                    className="hover:text-danger"
+                    onClick={() => {
+                      if (window.confirm(`Hapus ${label}? Tidak bisa dibatalkan.`)) {
+                        run(hapusMedia, { id: item.id });
+                      }
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                  </IconButton>
+                </div>
+              </li>
+            );
+          })}
         </ol>
-      )}
+      ) : null}
 
-      <div className="mt-5 flex flex-col gap-3">
+      <label
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          upload(Array.from(event.dataTransfer.files));
+        }}
+        className={cn(
+          "flex min-h-28 flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-line p-5 text-center text-sm transition-colors hover:border-ink has-[:focus-visible]:border-ink",
+          media.length > 0 && "mt-3",
+          dragging && "border-ink bg-raised",
+          busy && "opacity-60",
+        )}
+      >
+        <Upload className="size-5" aria-hidden />
+        <span className="font-semibold">
+          {progress ?? (busy ? "Menyimpan…" : "Pilih atau tarik foto ke sini")}
+        </span>
+        <span className="text-caption text-muted">
+          Foto WebP, JPEG, atau PNG. Video MP4 atau WebM sampai 10 MB.
+        </span>
         <input
-          ref={fileInput}
           type="file"
           multiple
-          accept="image/webp,image/jpeg,image/png,video/mp4,video/webm"
-          aria-label="Pilih foto atau video"
-          className="text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-full file:border file:border-line file:bg-obsidian file:px-4 file:py-2 file:text-sm file:text-ink"
+          accept={ACCEPT}
+          disabled={busy}
+          onChange={(event) => {
+            upload(Array.from(event.target.files ?? []));
+            event.target.value = "";
+          }}
+          className="sr-only"
         />
-        <p className="text-caption text-faint">
-          Foto maksimal 2 MB (WebP, JPEG, PNG). Video maksimal 10 MB (MP4, WebM). Bisa pilih
-          beberapa sekaligus.
-        </p>
-        <Button type="button" variant="outline" size="sm" disabled={busy} onClick={upload}>
-          {progress ?? "Tambah ke galeri"}
-        </Button>
-      </div>
+      </label>
 
-      {error ? (
-        <p role="alert" className="mt-4 text-sm text-red-300">
-          {error}
-        </p>
-      ) : ok ? (
-        <p role="status" className="mt-4 text-sm text-gold-bright">
-          {ok}
-        </p>
-      ) : null}
-    </section>
+      <div aria-live="polite" className="text-sm">
+        {notice.error ? <p className="mt-3 text-danger">{notice.error}</p> : null}
+        {notice.ok ? <p className="mt-3 text-ok">{notice.ok}</p> : null}
+      </div>
+    </div>
   );
 }
 
 function IconButton({
   label,
-  disabled,
-  danger,
-  children,
-}: {
-  label: string;
-  disabled?: boolean;
-  danger?: boolean;
-  children: React.ReactNode;
-}) {
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "type"> & { label: string }) {
   return (
     <button
-      type="submit"
+      type="button"
       aria-label={label}
       title={label}
-      disabled={disabled}
-      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-muted transition-colors disabled:opacity-30 ${
-        danger ? "hover:border-red-300/50 hover:text-red-300" : "hover:border-ink/30 hover:text-ink"
-      }`}
-    >
-      {children}
-    </button>
+      className={cn(
+        "flex min-h-11 flex-1 items-center justify-center text-muted hover:bg-raised hover:text-ink disabled:opacity-30",
+        className,
+      )}
+      {...props}
+    />
   );
 }

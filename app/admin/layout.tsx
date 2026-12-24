@@ -10,10 +10,9 @@ export const metadata: Metadata = {
 /**
  * Cangkang terluar panel admin.
  *
- * Sengaja tanpa gaya: kerangka sebenarnya ada satu tingkat di bawah. Rute di
- * balik login memakai AdminShell lengkap dengan sidebar lewat (panel)/layout.tsx,
- * sedangkan /admin/masuk berdiri sendiri tanpa sidebar. Yang berlaku untuk
- * keduanya hanya dua hal di bawah ini.
+ * Kelas `admin` mengganti token warna ke versi terang (lihat app/globals.css).
+ * Kerangka sebenarnya ada satu tingkat di bawah: rute di balik login memakai
+ * AdminShell lewat (panel)/layout.tsx, sedangkan /admin/masuk berdiri sendiri.
  *
  * Suspense-nya ada karena dengan Cache Components aktif, pembacaan cookie hanya
  * boleh terjadi saat ada permintaan. Pemeriksaan admin sendiri ada di
@@ -21,7 +20,7 @@ export const metadata: Metadata = {
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="admin flex min-h-svh flex-1 flex-col">
       <Suspense
         fallback={
           <p role="status" className="shell py-12 text-sm text-muted">

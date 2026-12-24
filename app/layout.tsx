@@ -1,26 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Geist, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import "./globals.css";
 import { site } from "@/lib/site";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  variable: "--font-fraunces",
-  axes: ["SOFT", "WONK", "opsz"],
+/**
+ * Didone, sekeluarga dengan huruf pada label botol. Sumbu `opsz` membuat garis
+ * halusnya menipis di judul besar dan menebal di ukuran kecil, jadi tetap anggun
+ * tanpa hilang di layar ponsel.
+ *
+ * Kedua huruf disimpan di repo (subset latin dari Google Fonts, lisensi OFL),
+ * supaya build tidak gagal saat Google Fonts tidak terjangkau.
+ */
+const bodoni = localFont({
+  src: "../assets/fonts/BodoniModa-Variable.woff2",
+  weight: "400 900",
+  variable: "--font-bodoni",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-  display: "swap",
-});
-
-const plexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex-mono",
+const jost = localFont({
+  src: "../assets/fonts/Jost-Variable.woff2",
+  weight: "100 900",
+  variable: "--font-jost",
   display: "swap",
 });
 
@@ -76,7 +79,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0c0b0a",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -94,11 +97,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
-      className={`${fraunces.variable} ${geist.variable} ${plexMono.variable} h-full`}
+      className={`${bodoni.variable} ${jost.variable} h-full`}
     >
       <body className="flex min-h-full flex-col">
         {children}
-        <div aria-hidden="true" className="site-grain" />
       </body>
     </html>
   );

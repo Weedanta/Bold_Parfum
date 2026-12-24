@@ -1,77 +1,57 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
-   The Bold design tokens
+   Token desain The Bold
 
-   Nama token sama dengan PRD bagian 6, nilainya digeser ke arah yang lebih
-   hangat: hitam yang condong ke cokelat tua, emas yang turun menjadi champagne,
-   dan putih gading sebagai warna teks. Emas metalik yang terang di semua tempat
-   adalah tanda paling cepat dari situs "mewah" buatan template, jadi aksen kini
-   dipakai hemat dan kontras dibangun dari terang gelap, bukan dari warna.
+   Titik tolaknya label botol: huruf hitam tebal di kaca bening, tutup krom, dan
+   satu huruf berwarna. Jadi rumahnya hitam putih, dan satu-satunya warna di
+   layar datang dari foto serta cairan varian (`product.juice`).
    --------------------------------------------------------------------------- */
 
 @theme {
   /* Permukaan */
-  --color-obsidian: #0c0b0a;
-  --color-charcoal: #1e1b17;
-  --color-surface: #151310;
-  --color-raised: #1b1814;
-  --color-line: #2b2721;
+  --color-ground: #000000;
+  --color-panel: #121212;
+  --color-raised: #1e1e1e;
+  --color-line: #333333;
 
-  /* Aksen rumah */
-  --color-gold: #c9b28a;
-  --color-gold-bright: #e3cfa6;
+  /* Teks. `faint` tetap di atas 4,5:1 terhadap ground maupun panel. */
+  --color-ink: #ffffff;
+  --color-muted: #bdbdbd;
+  --color-faint: #929292;
 
-  /* Teks */
-  --color-ink: #f3eee6;
-  --color-muted: #a39b8f;
-  --color-faint: #6f685e;
+  /* Status */
+  --color-danger: #ff8a80;
+  --color-ok: #7fd6a4;
+  --color-warn: #f2c46d;
 
-  /* Tipografi, tiga peran, lihat spec bagian 3 */
-  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-bodoni), "Bodoni 72", Didot, Georgia, serif;
+  --font-sans: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
 
-  /* Skala display, fluid, tanpa breakpoint */
-  --text-hero: clamp(2.75rem, 0.6rem + 6.8vw, 8.25rem);
-  --text-hero--line-height: 0.92;
-  --text-hero--letter-spacing: -0.04em;
+  /* Badan huruf Jost lebih kecil dari sans kebanyakan, jadi ukuran teks kecil
+     dinaikkan sedikit supaya tetap nyaman dibaca. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
 
-  /* Judul section besar, satu tingkat di bawah hero. */
-  --text-statement: clamp(2.2rem, 0.9rem + 4.2vw, 5.25rem);
-  --text-statement--line-height: 0.98;
-  --text-statement--letter-spacing: -0.035em;
+  /* Jost tebal terlihat jauh lebih berat, jadi penekanan cukup satu tingkat. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
 
-  --text-display: clamp(1.9rem, 1.15rem + 2.4vw, 3.1rem);
-  --text-display--line-height: 1.02;
-  --text-display--letter-spacing: -0.025em;
+  --text-hero: clamp(3.25rem, 8.6vw, 8rem);
+  --text-hero--line-height: 0.98;
+  --text-hero--letter-spacing: -0.02em;
 
-  --text-title: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
-  --text-title--line-height: 1.15;
-  --text-title--letter-spacing: -0.015em;
+  --text-title: clamp(2rem, 1.35rem + 2.7vw, 3.75rem);
+  --text-title--line-height: 1.06;
+  --text-title--letter-spacing: -0.012em;
 
-  /* Teks keterangan kecil, huruf biasa. Pengganti label mono uppercase: konteks
-     kecil boleh ada, tapi ditulis sebagai kalimat, bukan sebagai papan nama. */
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.45;
-  --text-caption--letter-spacing: 0.005em;
+  --text-heading: clamp(1.4rem, 1.15rem + 1vw, 2rem);
+  --text-heading--line-height: 1.18;
 
-  /* Sisa sistem lama. Hanya untuk data tabular kecil (kode varian, sumbu
-     waktu), tidak lagi untuk menamai section. */
-  --text-label: 0.6875rem;
-  --text-label--line-height: 1;
-  --text-label--letter-spacing: 0.14em;
-
-  --tracking-label: 0.14em;
-
-  /* Easing bersama untuk CSS dan GSAP */
-  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in-out-silk: cubic-bezier(0.76, 0, 0.24, 1);
+  --text-caption: 0.875rem;
+  --text-caption--line-height: 1.5;
 }
-
-/* ---------------------------------------------------------------------------
-   Base
-   --------------------------------------------------------------------------- */
 
 @layer base {
   html {
@@ -80,71 +60,135 @@
   }
 
   body {
-    background-color: var(--color-obsidian);
+    background-color: var(--color-ground);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
 
-  /* Fraunces adalah variable font. Sumbu WONK dimatikan: huruf yang miring
-     nakal terbaca jenaka, bukan mewah. SOFT dinaikkan sedikit supaya serifnya
-     tidak setajam didone majalah. */
+  /* Berat judul ditetapkan sekali di sini; utilitas berat tetap bisa menimpanya. */
   .font-display {
-    font-variation-settings:
-      "SOFT" 30,
-      "WONK" 0;
-    font-optical-sizing: auto;
+    font-weight: 500;
+  }
+
+  /* Di ukuran judul, `opsz` otomatis menipiskan garis halus sampai hilang di atas
+     foto. Dibatasi di sini supaya "fi" di "Define" tetap tersambung. */
+  .font-display:is(.text-hero, .text-title) {
+    font-variation-settings: "opsz" 32;
+  }
+
+  button:not(:disabled),
+  label:has(input:not(:disabled)),
+  summary {
+    cursor: pointer;
   }
 
   ::selection {
-    background-color: var(--color-gold-bright);
-    color: var(--color-obsidian);
+    background-color: var(--color-ink);
+    color: var(--color-ground);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-gold-bright);
+    outline: 2px solid var(--color-ink);
     outline-offset: 3px;
-    border-radius: 2px;
-  }
-
-  :focus:not(:focus-visible) {
-    outline: none;
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Utilities
-   --------------------------------------------------------------------------- */
-
-@utility hairline {
-  border-top: 1px solid var(--color-line);
-}
-
-/* Lebar konten tunggal, dipakai semua section supaya tidak ada padding
-   yang saling meniadakan antar selector. */
+/* Lebar konten tunggal, dipakai semua section. */
 @utility shell {
   width: 100%;
-  max-width: 84rem;
+  max-width: 88rem;
   margin-inline: auto;
-  padding-inline: 1.25rem;
+  padding-inline: clamp(1rem, 4vw, 3rem);
 }
 
-@media (width >= 48rem) {
-  .shell {
-    padding-inline: 2.5rem;
+/* Tautan di dalam teks selalu bergaris: orang tidak perlu menyorotnya dulu
+   untuk tahu mana yang bisa diklik. */
+@utility link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+
+  &:hover {
+    text-decoration-color: currentColor;
   }
 }
 
-@media (width >= 80rem) {
-  .shell {
-    padding-inline: 3.5rem;
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
 /* ---------------------------------------------------------------------------
-   Reduced motion, keadaan akhir statis, bukan animasi cepat
+   Panel admin
+
+   Token yang sama dengan nilai terang. Panel dipakai berlama-lama untuk mengisi
+   form, sering di ruangan terang, jadi terbacanya seperti aplikasi kerja biasa
+   dan langsung bisa dibedakan dari etalase.
    --------------------------------------------------------------------------- */
+
+.admin {
+  color-scheme: light;
+  --color-ground: #f4f4f5;
+  --color-panel: #ffffff;
+  --color-raised: #ececee;
+  --color-line: #d6d6da;
+  --color-ink: #161618;
+  --color-muted: #55555c;
+  --color-faint: #6c6c74;
+  --color-danger: #b3261e;
+  --color-ok: #17693b;
+  --color-warn: #8a5300;
+  background-color: var(--color-ground);
+  color: var(--color-ink);
+}
+
+/* Ruang scrollbar milik <html>, jadi warnanya ikut disamakan. */
+html:has(.admin),
+body:has(.admin) {
+  background-color: #f4f4f5;
+}
+
+/* ---------------------------------------------------------------------------
+   Gerak. Hanya dua: huruf label yang jatuh ke tempatnya saat hasil kuis
+   disiapkan, dan pertanyaan kuis yang berganti.
+   --------------------------------------------------------------------------- */
+
+@keyframes label-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-38px) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.label-drop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: label-drop 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.step-in {
+  animation: step-in 0.32s ease-out both;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -155,298 +199,8 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Pita nama varian. Animasi CSS murni supaya tidak ada JavaScript yang berjalan
-   terus menerus hanya untuk menggeser teks.
-   --------------------------------------------------------------------------- */
-
-@keyframes marquee-x {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.marquee-track {
-  /* Nama kini dicetak jauh lebih besar, jadi lajunya diturunkan supaya tiap
-     nama tetap sempat dibaca sebelum keluar layar. */
-  animation: marquee-x 80s linear infinite;
-}
-
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
-  animation-play-state: paused;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .marquee-track {
-    animation: none;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Kabut sillage, latar hero. Lihat components/hero-atmosphere.tsx.
-
-   Semua warna ditarik dari `--hero-juice`, variabel yang ditulis ulang GSAP
-   pada elemen hero di tiap frame morph. color-mix() dihitung ulang setiap kali
-   variabel itu berubah, jadi latar ikut berganti warna tanpa satu baris pun
-   JavaScript tambahan. Fallback ke emas dipakai bila hero dirender di luar
-   konteksnya.
-   --------------------------------------------------------------------------- */
-
-.hero-atmosphere {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.hero-vapor {
-  position: absolute;
-  border-radius: 50%;
-  /* screen menaikkan terang tanpa pernah mengangkat titik hitam, jadi obsidian
-     tetap obsidian di bagian yang tidak tersentuh uap. */
-  mix-blend-mode: screen;
-  will-change: transform;
-}
-
-.hero-vapor--top {
-  top: -34%;
-  left: -20%;
-  width: 84vmax;
-  height: 84vmax;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--hero-juice, var(--color-gold)) 38%, transparent),
-    color-mix(in oklab, var(--hero-juice, var(--color-gold)) 12%, transparent) 44%,
-    transparent 72%
-  );
-  animation: hero-drift-top 46s ease-in-out infinite alternate;
-}
-
-.hero-vapor--gold {
-  top: -20%;
-  right: -26%;
-  width: 62vmax;
-  height: 62vmax;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--color-gold) 19%, transparent),
-    transparent 68%
-  );
-  animation: hero-drift-gold 59s ease-in-out infinite alternate;
-}
-
-/* Duduk tepat di atas pita grafik, jadi kurva terbaca muncul dari kabutnya
-   sendiri, bukan ditempel di bawah blok teks. */
-.hero-vapor--base {
-  bottom: -30%;
-  left: 8%;
-  width: 96vmax;
-  height: 54vmax;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklab, var(--hero-juice, var(--color-gold)) 28%, transparent),
-    transparent 70%
-  );
-  animation: hero-drift-base 37s ease-in-out infinite alternate;
-}
-
-@keyframes hero-drift-top {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(9%, 6%, 0) scale(1.14);
-  }
-}
-
-@keyframes hero-drift-gold {
-  from {
-    transform: translate3d(0, 0, 0) scale(1.06);
-  }
-  to {
-    transform: translate3d(-7%, 10%, 0) scale(0.92);
-  }
-}
-
-@keyframes hero-drift-base {
-  from {
-    transform: translate3d(-6%, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(8%, -5%, 0) scale(1.1);
-  }
-}
-
-.hero-vignette {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      118% 82% at 50% 38%,
-      transparent 38%,
-      color-mix(in oklab, var(--color-obsidian) 84%, transparent) 100%
-    ),
-    /* Tabir tipis di pucuk layar. Header melayang tanpa latar selama halaman
-       masih di puncak, jadi nama toko dan menu butuh sedikit jaminan kontras.
-       Cukup 45% dan memudar panjang: lebih pekat atau lebih pendek dari ini,
-       tepinya kembali terbaca sebagai bar. */
-    linear-gradient(
-      to bottom,
-      color-mix(in oklab, var(--color-obsidian) 45%, transparent) 0%,
-      transparent 18%
-    );
-}
-
-/* Tekstur digambar sekali sebagai feTurbulence lalu diubin 160 px. Yang
-   dianimasikan hanya transform, jadi butirannya berkedip di compositor tanpa
-   pernah menggambar ulang teksturnya. Kotaknya dilebihkan supaya geseran tidak
-   memperlihatkan tepi. */
-.hero-grain {
-  position: absolute;
-  inset: -12%;
-  opacity: 0.055;
-  will-change: transform;
-  animation: hero-grain 1.2s steps(1, end) infinite;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-@keyframes hero-grain {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  12.5% {
-    transform: translate3d(-2%, -3%, 0);
-  }
-  25% {
-    transform: translate3d(-4%, 2%, 0);
-  }
-  37.5% {
-    transform: translate3d(2%, -4%, 0);
-  }
-  50% {
-    transform: translate3d(-1%, 3%, 0);
-  }
-  62.5% {
-    transform: translate3d(3%, 1%, 0);
-  }
-  75% {
-    transform: translate3d(-3%, -1%, 0);
-  }
-  87.5% {
-    transform: translate3d(1%, 4%, 0);
-  }
-}
-
-/* Bagian yang berkedip dihentikan sepenuhnya. Blok reduced-motion umum di atas
-   hanya memangkas durasi, dan butiran film yang membeku di satu posisi acak
-   masih lebih baik daripada butiran yang berkedip 8 kali per detik. */
-@media (prefers-reduced-motion: reduce) {
-  .hero-vapor,
-  .hero-grain {
-    animation: none !important;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Garis bawah yang menyapu. Tautan teks tidak bergaris saat diam; garisnya
-   tumbuh dari kiri saat disorot dan pergi ke kanan saat ditinggal.
-   --------------------------------------------------------------------------- */
-
-@utility link-sweep {
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: 100% 100%;
-  background-size: 0% 1px;
-  transition:
-    background-size 0.6s var(--ease-out-soft),
-    color 0.3s ease;
-
-  &:hover,
-  &:focus-visible {
-    background-position: 0% 100%;
-    background-size: 100% 1px;
-  }
-}
-
-/* ---------------------------------------------------------------------------
-   Butiran film seluruh situs. Satu lapis tetap di atas semua konten, sangat
-   tipis, supaya hitam polos terasa seperti kertas foto, bukan layar kosong.
-   --------------------------------------------------------------------------- */
-
-.site-grain {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.035;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-/* ---------------------------------------------------------------------------
-   Masuk halaman. Dipasang oleh app/(site)/template.tsx yang dirender ulang tiap
-   navigasi. CSS murni supaya halaman tetap tampil walau JavaScript belum jalan.
-   --------------------------------------------------------------------------- */
-
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
-    filter: blur(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-
-.page-enter {
-  animation: page-in 0.9s var(--ease-out-soft) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-enter {
-    animation: none;
-  }
-}
-
-/* Slider hero: batang progres dan nama parfum yang naik saat slide berganti. */
-@keyframes hero-progress {
-  from {
-    width: 0%;
-  }
-  to {
-    width: 100%;
-  }
-}
-
-@keyframes hero-fade-up {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.hero-fade-up {
-  animation: hero-fade-up 0.9s var(--ease-out-soft) both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hero-fade-up {
-    animation: none;
   }
 }

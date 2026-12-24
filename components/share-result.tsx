@@ -14,15 +14,16 @@ type Props = { productName: string; url: string };
  */
 export function ShareResult({ productName, url }: Props) {
   const [copied, setCopied] = useState(false);
-  const text = `Aroma kepribadianku adalah ${productName} by ${site.name}.`;
+  const text = `Hasil kuis aromaku: ${productName} dari ${site.name}.`;
 
   async function share() {
     if (navigator.share) {
       try {
         await navigator.share({ title: `${productName} by ${site.name}`, text, url });
         return;
-      } catch {
-        // Pengguna membatalkan sheet berbagi; jatuh ke salin tautan.
+      } catch (error) {
+        // Lembar berbagi yang ditutup sengaja bukan kegagalan, jangan disalin diam-diam.
+        if (error instanceof DOMException && error.name === "AbortError") return;
       }
     }
     await copy();
@@ -39,12 +40,12 @@ export function ShareResult({ productName, url }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap gap-3">
-      <Button type="button" variant="outline" size="sm" onClick={share}>
+    <div className="flex flex-wrap gap-2.5">
+      <Button type="button" variant="outline" onClick={share}>
         <Share2 />
         Bagikan hasil
       </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={copy}>
+      <Button type="button" variant="ghost" onClick={copy}>
         {copied ? <Check /> : <Link2 />}
         {copied ? "Tautan disalin" : "Salin tautan"}
       </Button>

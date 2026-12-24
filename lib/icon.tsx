@@ -1,28 +1,13 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { ImageResponse } from "next/og";
-
-/** Palet situs, ditulis ulang karena Satori tidak membaca token CSS. */
-export const BRAND = {
-  bg: "#0c0b0a",
-  gold: "#e3cfa6",
-} as const;
+import { brandFonts } from "@/lib/og";
+import { renderImage } from "@/lib/render-image";
 
 /**
- * Lambang "B" emas di atas latar gelap, dipakai semua ikon (favicon PNG, apple
- * touch icon, ikon PWA). `maskable` memberi ruang aman di tiap sisi supaya
- * huruf tidak terpotong saat OS membulatkan atau menjepit ikon.
+ * Huruf "B" putih di atas hitam, dipakai semua ikon (favicon, apple touch icon,
+ * ikon PWA). `maskable` memberi ruang aman di tiap sisi supaya huruf tidak
+ * terpotong saat sistem operasi membulatkan ikon.
  */
-export async function brandIcon(
-  px: number,
-  opts: { rounded?: boolean; maskable?: boolean } = {},
-) {
-  const font = await readFile(
-    path.join(process.cwd(), "assets", "fonts", "Fraunces-Display.ttf"),
-  );
-  const glyph = Math.round(px * (opts.maskable ? 0.5 : 0.7));
-
-  return new ImageResponse(
+export async function brandIcon(px: number, opts: { rounded?: boolean; maskable?: boolean } = {}) {
+  return renderImage(
     (
       <div
         style={{
@@ -31,21 +16,17 @@ export async function brandIcon(
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: BRAND.bg,
-          color: BRAND.gold,
-          fontFamily: "Fraunces",
-          fontSize: glyph,
+          background: "#000000",
+          color: "#ffffff",
+          fontFamily: "Bodoni",
+          fontSize: Math.round(px * (opts.maskable ? 0.55 : 0.78)),
           lineHeight: 1,
-          borderRadius: opts.rounded ? Math.round(px * 0.22) : 0,
+          borderRadius: opts.rounded ? Math.round(px * 0.18) : 0,
         }}
       >
         B
       </div>
     ),
-    {
-      width: px,
-      height: px,
-      fonts: [{ name: "Fraunces", data: font, style: "normal", weight: 400 }],
-    },
+    { width: px, height: px, fonts: await brandFonts() },
   );
 }

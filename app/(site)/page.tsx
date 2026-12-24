@@ -1,216 +1,136 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
-import { getCatalog, getFeaturedProducts } from "@/lib/catalog";
-import { Button } from "@/components/ui/button";
+import { formatIDR } from "@/lib/utils";
+import { lowestPrice, type Category, type Product } from "@/lib/products";
+import { getCatalog } from "@/lib/catalog";
 import { Hero } from "@/components/hero";
-import { FeaturedStack } from "@/components/featured-card";
-import { ScentTimeline } from "@/components/scent-timeline";
-import { VariantMarquee } from "@/components/variant-marquee";
-import { Reveal } from "@/components/motion/reveal";
-import { HeadingReveal } from "@/components/motion/heading-reveal";
-import { IgniteText } from "@/components/motion/ignite-text";
-import { CharReveal } from "@/components/motion/char-reveal";
-import { Magnetic } from "@/components/motion/magnetic";
-import { Parallax } from "@/components/motion/parallax";
+import { HowToOrder } from "@/components/how-to-order";
+import { ProductCard, ProductGrid } from "@/components/product-card";
+import { QuizStarter } from "@/components/quiz/quiz-starter";
+
+const ROWS: { category: Category; title: string }[] = [
+  { category: "pria", title: "Untuk pria" },
+  { category: "wanita", title: "Untuk wanita" },
+];
+
+/** Empat varian per kategori, pilihan bulan ini dari panel admin di urutan pertama. */
+function pickRow(products: Product[], category: Category) {
+  const own = products.filter((product) => product.category === category);
+  const featured = own.filter((product) => product.featuredFor === category);
+  const rest = own.filter((product) => product.featuredFor !== category);
+  return { items: [...featured, ...rest].slice(0, 4), total: own.length };
+}
 
 export default async function HomePage() {
-  const [products, featuredProducts] = await Promise.all([
-    getCatalog(),
-    getFeaturedProducts(),
-  ]);
+  const products = await getCatalog();
 
-  // Hero memakai varian unggulan pertama. Kalau klien belum menandai satu pun di
-  // dashboard, varian pertama katalog tetap membuat halaman utuh.
-  const heroProduct = featuredProducts[0] ?? products[0];
-
-  if (!heroProduct) {
+  if (products.length === 0) {
     throw new Error(
       "Katalog Supabase kosong. Jalankan supabase/seed.sql, atau pastikan ada varian dengan is_published = true.",
     );
   }
 
-  // Daya tahan terpanjang di koleksi, dipakai untuk menskalakan batang warna di
-  // bab penutup supaya varian yang paling awet benar-benar paling tinggi.
-  const longestWear = Math.max(...products.map((product) => product.longevity[1]));
+  const cheapest = Math.min(...products.map(lowestPrice));
+  const wear = [
+    Math.min(...products.map((product) => product.longevity[0])),
+    Math.max(...products.map((product) => product.longevity[1])),
+  ];
 
   return (
     <>
-      <Hero />
+      <Hero
+        available={products.map((product) => product.slug)}
+        offer={`${products.length} parfum untuk pria dan wanita, mulai ${formatIDR(cheapest)}.`}
+      />
 
-      {/* Featured Scent of the Month, PRD 5.1.
-          Bab pertama setelah hero diberi udara paling lega di halaman: judulnya
-          besar dan sendirian, lalu dua bentangan bertumpuk saat di-scroll. */}
-      {featuredProducts.length > 0 ? (
-        <section aria-labelledby="featured" className="shell pt-24 md:pt-40">
-          <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-            <HeadingReveal
-              as="h2"
-              id="featured"
-              className="font-display text-statement font-light lg:col-span-8"
-            >
-              {/* Jumlah unggulan diatur klien dari dashboard, jadi "Dua" hanya
-                  dipakai saat memang dua yang ditandai. */}
-              {featuredProducts.length === 2 ? "Dua yang" : "Yang"} paling sering{" "}
-              <span className="italic">diklaim</span>
-            </HeadingReveal>
-            <Reveal delay={0.2} className="lg:col-span-3 lg:col-start-10 lg:pb-3">
-              <p className="text-base leading-relaxed text-muted">
-                Pilihan kami bulan ini dari seluruh koleksi. Buka salah satunya
-                untuk melihat kurva aroma dan ukuran botolnya.
-              </p>
-              <Button asChild variant="link" className="mt-4">
-                <Link href="/koleksi">
-                  Semua koleksi <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            </Reveal>
-          </div>
-
-          <div className="mt-14 md:mt-20">
-            <FeaturedStack products={featuredProducts} />
-          </div>
-        </section>
-      ) : null}
-
-      {/* Pita nama varian memisahkan dua bab yang sama-sama padat, sekaligus
-          menunjukkan bahwa dua varian tadi hanya sebagian kecil koleksi. */}
-      <section aria-label="Semua varian" className="mt-24 md:mt-36">
-        <VariantMarquee products={products} />
-      </section>
-
-      {/* Tesis situs: aroma bisa dilihat sebelum dicium.
-          Kebalikan dari bab unggulan: grafik dibiarkan selebar mungkin, judul
-          bergeser ke kanan, dan penjelasan menunggu di bawah grafik. Yang
-          dibaca lebih dulu adalah bentuk kurvanya, baru kata-katanya. */}
-      <section aria-labelledby="sillage" className="shell pt-20 md:pt-28">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-          <Reveal className="order-last lg:order-first lg:col-span-4 lg:pb-3">
-            <p className="max-w-sm text-base leading-relaxed text-muted">
-              Masalah belanja parfum online bukan pilihannya terlalu sedikit,
-              tapi Anda tidak tahu aromanya akan jadi seperti apa tiga jam
-              setelah disemprot.
-            </p>
-          </Reveal>
-          <HeadingReveal
-            as="h2"
-            id="sillage"
-            className="font-display text-statement font-light lg:col-span-7 lg:col-start-6 lg:text-right"
+      {ROWS.map(({ category, title }) => {
+        const row = pickRow(products, category);
+        if (row.items.length === 0) return null;
+        return (
+          <section
+            key={category}
+            aria-labelledby={`baris-${category}`}
+            className="shell pt-16 md:pt-24"
           >
-            Lihat dulu, <span className="italic">baru cium</span>
-          </HeadingReveal>
-        </div>
-
-        {/* Grafik hanyut sedikit terhadap judul di atasnya, jadi keduanya tidak
-            terbaca terkunci pada satu papan yang kaku. */}
-        <Parallax className="mt-12 min-w-0 md:mt-16" distance={-24}>
-          <Reveal>
-            <ScentTimeline product={heroProduct} />
-          </Reveal>
-        </Parallax>
-
-        <div className="mt-10 grid gap-8 md:mt-14 lg:grid-cols-12 lg:items-start">
-          <Reveal className="lg:col-span-6 lg:col-start-6">
-            <p className="text-base leading-relaxed text-muted">
-              Setiap varian kami gambarkan sebagai kurva: kapan tiap note
-              muncul, kapan memuncak, dan kapan hilang. Yang Anda lihat ini{" "}
-              <span className="text-ink">{heroProduct.name}</span>. Sentuh nama
-              note mana pun untuk melihat jejaknya sendiri.
-            </p>
-            <Button asChild variant="outline" className="mt-7">
-              <Link href={`/koleksi/${heroProduct.slug}`}>
-                Lihat {heroProduct.name} <ArrowRight className="size-4" />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+              <h2 id={`baris-${category}`} className="font-display text-title">
+                {title}
+              </h2>
+              <Link
+                href={`/koleksi?kategori=${category}`}
+                className="link inline-flex min-h-11 items-center text-sm font-semibold"
+              >
+                Lihat semua {row.total} varian
               </Link>
-            </Button>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* The Bold Philosophy, PRD 5.1.
-          Satu-satunya bab tanpa tombol dan tanpa gambar. Kalimatnya mendapat
-          tinta kata demi kata mengikuti scroll, jadi pernyataan ini punya laju
-          baca sendiri, dan udaranya dibuat paling panjang supaya terasa jeda. */}
-      <section aria-labelledby="filosofi" className="shell py-32 md:py-52">
-        <IgniteText
-          id="filosofi"
-          className="max-w-5xl font-display text-display font-light text-balance"
-          start="top 80%"
-          end="bottom 45%"
-        >
-          Kami meracik identitas, lalu menuangkannya ke botol 30 ml dan 50 ml
-          yang menemani setiap langkah berani Anda.
-        </IgniteText>
-
-        <Reveal className="mt-12 flex justify-end md:mt-16">
-          <p className="max-w-xs text-base leading-relaxed text-muted">
-            Racikan berkualitas dunia, dengan karakter yang disesuaikan untuk
-            orang yang memang ingin tampil beda.
-          </p>
-        </Reveal>
-      </section>
-
-      {/* Penutup: dua jalan keluar dalam satu bidang. Kuis mendapat porsi besar
-          dan satu-satunya tombol magnetik di layar ini; koleksi berdiri di
-          sisi kanan sebagai jalan pintas bagi yang sudah tahu yang dicari. */}
-      <section
-        aria-labelledby="ajakan-kuis"
-        className="border-t border-line bg-surface"
-      >
-        <div className="shell grid gap-16 py-20 md:py-28 lg:grid-cols-12 lg:gap-10">
-          <div className="lg:col-span-7">
-            <CharReveal
-              as="h2"
-              id="ajakan-kuis"
-              className="font-display text-statement font-light text-balance"
-            >
-              Empat pertanyaan, satu aroma yang benar-benar Anda
-            </CharReveal>
-            <Reveal delay={0.2}>
-              <p className="mt-8 max-w-lg text-base leading-relaxed text-muted md:text-lg">
-                Jawab tentang cara Anda hadir di ruangan, bukan tentang bergamot
-                dan oud. Kami yang menerjemahkannya ke {products.length} varian.
-              </p>
-              <Magnetic className="mt-10">
-                <Button asChild size="lg">
-                  <Link href="/kuis">Mulai kuis</Link>
-                </Button>
-              </Magnetic>
-            </Reveal>
-          </div>
-
-          <div className="flex flex-col justify-end lg:col-span-4 lg:col-start-9">
-            {/* Satu batang per varian, berwarna cairannya dan setinggi daya
-                tahannya. Dekoratif bagi pembaca layar karena isinya sudah
-                tersedia lengkap di halaman koleksi. */}
-            <Reveal
-              stagger={0.04}
-              className="flex h-40 items-end gap-1.5 md:h-52"
-            >
-              {products.map((product) => (
-                <span
-                  key={product.slug}
-                  aria-hidden="true"
-                  className="flex-1 rounded-full"
-                  style={{
-                    backgroundColor: product.juice,
-                    opacity: 0.75,
-                    height: `${(product.longevity[1] / longestWear) * 100}%`,
-                  }}
-                />
+            </div>
+            <ProductGrid className="mt-5 md:mt-7">
+              {row.items.map((product, index) => (
+                // Tiga kolom di tablet: kartu keempat disembunyikan supaya
+                // barisnya tidak menyisakan satu kartu sendirian.
+                <li key={product.slug} className={index === 3 ? "md:max-lg:hidden" : undefined}>
+                  <ProductCard product={product} highlight={product.featuredFor === category} />
+                </li>
               ))}
-            </Reveal>
-            <p className="mt-8 text-base leading-relaxed text-muted">
-              Sudah tahu yang dicari? Semua varian ada di satu halaman, lengkap
-              dengan harganya.
+            </ProductGrid>
+          </section>
+        );
+      })}
+
+      <section aria-labelledby="ajakan-kuis" className="mt-20 bg-white text-black md:mt-32">
+        <div className="shell grid gap-8 py-14 md:grid-cols-12 md:items-end md:py-20">
+          <div className="md:col-span-7">
+            <h2 id="ajakan-kuis" className="font-display text-title text-balance">
+              Belum tahu wangi yang cocok? Jawab empat pertanyaan.
+            </h2>
+            <p className="mt-4 max-w-lg leading-relaxed text-black/70">
+              Soal keseharianmu, bukan soal istilah parfum. Kami pilihkan satu dari{" "}
+              {products.length} varian.
             </p>
-            <Button asChild variant="outline" className="mt-6 self-start">
-              <Link href="/koleksi">
-                Lihat koleksi <ArrowRight className="size-4" />
-              </Link>
-            </Button>
+          </div>
+          <div className="[--color-ground:#fff] [--color-ink:#000] md:col-span-5 md:justify-self-end">
+            <QuizStarter />
           </div>
         </div>
       </section>
+
+      <section
+        aria-labelledby="kesan"
+        className="grid bg-panel md:grid-cols-2 md:items-center"
+      >
+        <div className="relative aspect-4/5 md:aspect-auto md:h-full md:min-h-[44rem]">
+          <Image
+            src="/products/midnight-tide-3.webp"
+            alt="Seorang pria bersandar di balkon kota malam hari, botol Midnight Tide di meja di sampingnya"
+            fill
+            sizes="(min-width: 768px) 50vw, 100vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="px-[clamp(1rem,4vw,3rem)] py-14 md:max-w-xl md:py-20 lg:px-16">
+          <h2 id="kesan" className="font-display text-title text-balance">
+            Dipakai pagi, masih terasa malam
+          </h2>
+          <p className="mt-5 leading-relaxed text-muted">
+            Varian The Bold bertahan {wear[0]} sampai {wear[1]} jam di kulit. Di halaman tiap
+            varian ada grafik wanginya dari jam ke jam, jadi kamu tahu apa yang tercium saat
+            baru disemprot dan apa yang tersisa saat pulang.
+          </p>
+          <p className="mt-5 leading-relaxed text-muted">
+            Botol 30 ml muat di tas kerja. Botol 50 ml untuk dipakai setiap hari.
+          </p>
+          <Link
+            href="/tentang"
+            className="link mt-6 inline-flex min-h-11 items-center text-sm font-semibold"
+          >
+            Tentang The Bold
+          </Link>
+        </div>
+      </section>
+
+      <div className="pt-20 md:pt-28">
+        <HowToOrder />
+      </div>
     </>
   );
 }

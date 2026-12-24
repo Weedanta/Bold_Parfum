@@ -2,22 +2,45 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { cn, formatIDR } from "@/lib/utils";
+import { formatIDR } from "@/lib/utils";
+import { deepTint } from "@/lib/color";
 import { site } from "@/lib/site";
-import { CATEGORY_LABELS, VIBE_LABELS, lowestPrice } from "@/lib/products";
+import {
+  CATEGORY_LABELS,
+  lowestPrice,
+  type Product,
+  type Stock,
+} from "@/lib/products";
 import { getCatalog, getProductBySlug } from "@/lib/catalog";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductPurchase } from "@/components/product-purchase";
+import { ProductFacts } from "@/components/product-facts";
 import { ScentTimeline } from "@/components/scent-timeline";
-import { ProductCard } from "@/components/product-card";
-import { Reveal } from "@/components/motion/reveal";
-import { HeadingReveal } from "@/components/motion/heading-reveal";
-import { CharReveal } from "@/components/motion/char-reveal";
+import { ProductCard, ProductGrid } from "@/components/product-card";
 
-/** "harian, kantor, dan acara formal": momen pemakaian dibaca sebagai kalimat. */
-const occasionList = new Intl.ListFormat("id", { style: "long", type: "conjunction" });
+const SCHEMA_STOCK: Record<Stock, string> = {
+  tersedia: "https://schema.org/InStock",
+  preorder: "https://schema.org/PreOrder",
+  kosong: "https://schema.org/OutOfStock",
+};
+
+/** Varian lain di kategori yang sama, yang karakternya paling mirip di depan. */
+function similarTo(product: Product, catalog: Product[]) {
+  const shared = (other: Product) =>
+    other.vibes.filter((vibe) => product.vibes.includes(vibe)).length;
+  return catalog
+    .filter((other) => other.slug !== product.slug && other.category === product.category)
+    .sort((one, two) => shared(two) - shared(one))
+    .slice(0, 4);
+}
+
+/**
+ * Varian yang ada saat build sudah jadi halaman statis. Slug di luar itu (varian
+ * baru dari admin, atau salah ketik) sengaja menunggu server: dengan begitu slug
+ * yang tidak ada benar-benar dijawab 404, bukan 200 dengan isi kosong.
+ */
+export const instant = false;
 
 export async function generateStaticParams() {
   return (await getCatalog()).map((product) => ({ slug: product.slug }));
@@ -58,9 +81,7 @@ export default async function ProductPage({
   const product = catalog.find((item) => item.slug === slug);
   if (!product) notFound();
 
-  const related = catalog
-    .filter((item) => item.slug !== product.slug && item.category === product.category)
-    .slice(0, 4);
+  const similar = similarTo(product, catalog);
 
   const productLd = {
     "@context": "https://schema.org",
@@ -70,12 +91,13 @@ export default async function ProductPage({
     sku: product.code,
     brand: { "@type": "Brand", name: site.name },
     category: product.family,
+    ...(product.photoUrl ? { image: new URL(product.photoUrl, site.url).toString() } : {}),
     offers: product.sizes.map((size) => ({
       "@type": "Offer",
       name: `${product.name} ${size.ml} ml`,
       price: size.price,
       priceCurrency: "IDR",
-      availability: "https://schema.org/InStock",
+      availability: SCHEMA_STOCK[product.stock],
       url: `${site.url}/koleksi/${product.slug}`,
     })),
   };
@@ -95,155 +117,107 @@ export default async function ProductPage({
     ],
   };
 
-  const occasions = occasionList.format(
-    product.occasions.map((occasion) => occasion.toLocaleLowerCase("id")),
-  );
-
   return (
-    <div className="shell pt-6 md:pt-10">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([productLd, breadcrumbLd]) }}
       />
 
-      <nav aria-label="Remah roti" className="text-caption text-faint">
-        <ol className="flex flex-wrap items-center gap-x-2">
-          <li>
-            <Link href="/" className="link-sweep transition-colors hover:text-ink">
-              Beranda
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link href="/koleksi" className="link-sweep transition-colors hover:text-ink">
-              Koleksi
-            </Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-muted">
-            {product.name}
-          </li>
-        </ol>
-      </nav>
-
-      <div className="mt-6 grid gap-12 md:mt-10 lg:grid-cols-12 lg:gap-x-12 xl:gap-x-20">
-        {/* Botol menempel di layar desktop selama kolom kanan dibaca: produknya
-            tetap terlihat saat orang menimbang ukuran dan harga. Botolnya sendiri
-            hanyut pelan di dalam bidangnya, jadi gambar yang diam tetap hidup. */}
-        <div className="lg:col-span-7">
-          <div className="group lg:sticky lg:top-24">
-            <ProductGallery product={product} />
-            <p className="mt-4 text-caption text-muted">
-              Suasana aroma:{" "}
-              <span className="font-display text-sm text-ink/85 italic">
-                {product.atmosphere.label}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <div className="lg:col-span-5 lg:pt-4">
-          <CharReveal
-            as="h1"
-            trigger="load"
-            delay={0.2}
-            className="font-display text-statement font-light"
-          >
-            {product.name}
-          </CharReveal>
-          <p className="mt-4 font-display text-xl font-light text-muted italic md:text-2xl">
-            {product.subtitle}
-          </p>
-
-          <Reveal delay={0.35}>
-            <p className="mt-10 max-w-md text-[1.0625rem] leading-relaxed text-ink/90">
-              {product.story}
-            </p>
-
-            <ul className="mt-8 flex flex-wrap gap-1.5">
+      {/* Warna halaman diambil dari foto variannya dan naik sampai ke balik header. */}
+      <div
+        className="-mt-16 pt-16"
+        style={{
+          backgroundImage: `linear-gradient(to bottom, ${deepTint(product.atmosphere.to)}, var(--color-ground) min(100%, 70rem))`,
+        }}
+      >
+        <div className="shell pt-3 md:pt-5">
+          <nav aria-label="Lokasi halaman" className="text-sm text-muted">
+            <ol className="flex flex-wrap items-center gap-x-2">
               <li>
-                <Badge variant="gold" size="md">
-                  {product.family}
-                </Badge>
+                <Link
+                  href="/koleksi"
+                  className="link inline-flex min-h-11 items-center hover:text-ink"
+                >
+                  Koleksi
+                </Link>
               </li>
-              {product.vibes.map((vibe) => (
-                <li key={vibe}>
-                  <Badge size="md">{VIBE_LABELS[vibe]}</Badge>
-                </li>
-              ))}
-            </ul>
-          </Reveal>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link
+                  href={`/koleksi?kategori=${product.category}`}
+                  className="link inline-flex min-h-11 items-center hover:text-ink"
+                >
+                  {CATEGORY_LABELS[product.category]}
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li aria-current="page" className="text-ink">
+                {product.name}
+              </li>
+            </ol>
+          </nav>
 
-          {/* Spesifikasi ditulis sebagai satu angka besar dan satu kalimat, bukan
-              tabel empat kotak: longevity adalah alasan orang membeli, jadi ia
-              yang diberi ukuran, sisanya cukup diceritakan. */}
-          <div className="hairline mt-12 pt-8">
-            <p className="flex items-end gap-5">
-              <span className="font-display text-[clamp(3.75rem,2.6rem+3.4vw,6rem)] leading-[0.82] font-light tracking-[-0.045em]">
-                {product.longevity[0]}-{product.longevity[1]}
-              </span>
-              <span className="pb-1 text-sm leading-snug text-muted">
-                jam bertahan
-                <br />
-                di kulit
-              </span>
-            </p>
-            <p className="mt-7 max-w-md text-base leading-relaxed text-muted">
-              Sillage <span className="text-ink">{product.sillage.toLocaleLowerCase("id")}</span>,
-              paling pas untuk <span className="text-ink">{occasions}</span>.
-            </p>
-            <p className="mt-4 text-caption text-faint">
-              Kode varian <span className="font-mono text-muted">{product.code}</span>
-            </p>
-          </div>
+          <div className="mt-2 grid gap-8 lg:grid-cols-12 lg:gap-x-12">
+            <div className="min-w-0 lg:col-span-7">
+              <ProductGallery product={product} />
+            </div>
 
-          <div className="hairline mt-10 pt-10">
-            <ProductPurchase product={product} />
+            {/* Kolom beli menempel selama foto digulir, jadi harga dan tombolnya
+                selalu terlihat saat orang masih menimbang. */}
+            <div className="lg:sticky lg:top-20 lg:col-span-5 lg:self-start">
+              <h1 className="font-display text-title lg:text-[clamp(2.75rem,4.6vw,4.5rem)] lg:leading-none">
+                {product.name}
+              </h1>
+              <p className="mt-2 text-lg text-muted">{product.subtitle}</p>
+              {product.badges.length > 0 ? (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {product.badges.map((badge) => (
+                    <li key={badge}>
+                      <Badge className="bg-ink/15">{badge}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              <div className="mt-6">
+                <ProductPurchase product={product} />
+              </div>
+              <p className="mt-8 leading-relaxed">{product.story}</p>
+              <ProductFacts product={product} className="mt-6" />
+            </div>
           </div>
         </div>
       </div>
 
-      <section aria-labelledby="kurva" className="mt-28 md:mt-44">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
-          <HeadingReveal
-            id="kurva"
-            className="font-display text-statement font-light text-balance lg:col-span-8"
-          >
-            Perjalanan {product.name} <em className="italic">dalam sehari</em>
-          </HeadingReveal>
-          <p className="max-w-sm text-sm leading-relaxed text-muted lg:col-span-4 lg:justify-self-end lg:pb-3">
-            Sentuh nama note mana pun untuk melihat kapan ia muncul dan kapan menghilang.
-          </p>
-        </div>
-        <Reveal className="mt-14 md:mt-20">
-          <ScentTimeline product={product} />
-        </Reveal>
+      <section aria-labelledby="kurva" className="shell pt-20 md:pt-32">
+        <h2 id="kurva" className="font-display text-title text-balance">
+          Wangi {product.name} dari jam ke jam
+        </h2>
+        <ScentTimeline product={product} className="mt-8 md:mt-10" />
       </section>
 
-      {related.length > 0 ? (
-        <section aria-labelledby="terkait" className="hairline mt-24 pt-12 md:mt-32 md:pt-16">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-4">
-            <h2 id="terkait" className="font-display text-display font-light">
-              Varian {CATEGORY_LABELS[product.category]} lainnya
+      {similar.length > 0 ? (
+        <section aria-labelledby="mirip" className="shell pt-20 md:pt-32">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 id="mirip" className="font-display text-title">
+              Yang mirip {product.name}
             </h2>
-            <Button asChild variant="link">
-              <Link href={`/koleksi?kategori=${product.category}`}>Lihat semua</Link>
-            </Button>
+            <Link
+              href={`/koleksi?kategori=${product.category}`}
+              className="link inline-flex min-h-11 items-center text-sm font-semibold"
+            >
+              Semua parfum {product.category}
+            </Link>
           </div>
-          {/* Kartu genap turun sedikit, gema dari ritme grid koleksi. */}
-          <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 pb-12 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8 lg:pb-16">
-            {related.map((item, index) => (
-              <Reveal as="li" key={item.slug} delay={index * 0.08}>
-                <ProductCard
-                  product={item}
-                  sizes="(min-width: 1024px) 22vw, 50vw"
-                  className={cn(index % 2 === 1 && "translate-y-10 lg:translate-y-14")}
-                />
-              </Reveal>
+          <ProductGrid className="mt-5 md:mt-7">
+            {similar.map((item, index) => (
+              <li key={item.slug} className={index === 3 ? "md:max-lg:hidden" : undefined}>
+                <ProductCard product={item} />
+              </li>
             ))}
-          </ul>
+          </ProductGrid>
         </section>
       ) : null}
-    </div>
+    </>
   );
 }

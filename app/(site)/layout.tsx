@@ -1,10 +1,9 @@
 import { getCatalogEntries } from "@/lib/catalog";
-import { site } from "@/lib/site";
+import { site, socialLinks } from "@/lib/site";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CatalogProvider } from "@/components/catalog-provider";
 import { CartProvider } from "@/components/cart-provider";
-import { TimeField } from "@/components/motion/time-field";
 
 /** JSON-LD tingkat situs. Rute lain menambah Product, Breadcrumb, dan FAQ sendiri. */
 const organizationLd = {
@@ -13,7 +12,7 @@ const organizationLd = {
   name: site.name,
   url: site.url,
   description: site.description,
-  sameAs: [site.social.instagram, site.social.tiktok],
+  ...(socialLinks.length > 0 ? { sameAs: socialLinks.map((link) => link.href) } : {}),
 };
 
 const websiteLd = {
@@ -22,18 +21,13 @@ const websiteLd = {
   name: site.name,
   url: site.url,
   inLanguage: "id-ID",
-  potentialAction: {
-    "@type": "SearchAction",
-    target: `${site.url}/koleksi?vibe={search_term_string}`,
-    "query-input": "required name=search_term_string",
-  },
 };
 
 /**
  * Kerangka situs publik.
  *
  * Grup (site) tidak muncul di URL: /koleksi tetap /koleksi. Gunanya hanya memberi
- * batas, supaya header, footer, keranjang, dan bidang ukur latar berhenti di rute
+ * batas, supaya header, footer, dan keranjang berhenti di rute
  * etalase dan tidak ikut terbawa ke /admin.
  *
  * Katalog dibaca sekali di sini, bukan di tiap halaman: keranjang di header ada
@@ -50,11 +44,16 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationLd, websiteLd]) }}
       />
-      <TimeField />
       <CatalogProvider catalog={catalog}>
         <CartProvider>
+          <a
+            href="#isi"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-white focus:px-4 focus:py-3 focus:text-black"
+          >
+            Langsung ke isi
+          </a>
           <SiteHeader />
-          <main className="flex-1">{children}</main>
+          <main id="isi" className="flex-1">{children}</main>
           <SiteFooter />
         </CartProvider>
       </CatalogProvider>
