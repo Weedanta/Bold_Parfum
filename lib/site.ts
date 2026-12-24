@@ -1,8 +1,9 @@
 /**
  * Konfigurasi situs.
  *
- * PLACEHOLDER: `url` fallback masih nilai sementara bila `NEXT_PUBLIC_SITE_URL`
- * belum diisi. Ganti sebelum situs dipublikasikan. Lihat spec bagian 2.
+ * `url` dipakai untuk kartu saat link dibagikan, sitemap, dan pesan WhatsApp,
+ * jadi harus alamat yang benar-benar bisa dibuka. Setelah punya domain sendiri,
+ * isi `NEXT_PUBLIC_SITE_URL` di Vercel lalu deploy ulang.
  */
 export const site = {
   name: "The Bold",
@@ -10,7 +11,7 @@ export const site = {
   description:
     "Temukan parfum The Bold yang cocok lewat empat pertanyaan singkat. Lihat wangi tiap varian dari semprotan pertama sampai jam terakhir, lalu pesan lewat WhatsApp.",
 
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://theboldparfum.com",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://bold-parfum.vercel.app",
 
   /** Format internasional tanpa tanda plus, dipakai wa.me */
   whatsappNumber: "6285969009330",
