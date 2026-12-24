@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { site } from "@/lib/site";
+import { pageOpenGraph } from "@/lib/page-open-graph";
 import { ScentQuiz } from "@/components/quiz/scent-quiz";
 
 const description =
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "Kuis aroma",
   description,
   alternates: { canonical: "/kuis" },
-  openGraph: { title: `Kuis aroma | ${site.name}`, description, url: "/kuis" },
+  openGraph: pageOpenGraph({ title: "Kuis aroma", description, url: "/kuis" }),
 };
 
 export default function QuizPage() {

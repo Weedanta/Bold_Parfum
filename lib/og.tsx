@@ -9,7 +9,8 @@ import { renderImage } from "@/lib/render-image";
 import { site } from "@/lib/site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
-export const OG_CONTENT_TYPE = "image/png";
+/** JPEG, karena WhatsApp melewatkan foto di atas 600 KB dan versi PNG-nya sampai 1 MB. */
+export const OG_CONTENT_TYPE = "image/jpeg";
 
 const PHOTO_WIDTH = 520;
 
@@ -44,6 +45,16 @@ async function embedPhoto(src: string, width: number, height: number) {
   } catch {
     return null;
   }
+}
+
+async function renderCard(...args: Parameters<typeof renderImage>) {
+  const png = await renderImage(...args);
+  const jpeg = await sharp(Buffer.from(await png.arrayBuffer()))
+    .jpeg({ quality: 84, chromaSubsampling: "4:4:4" })
+    .toBuffer();
+  const headers = new Headers(png.headers);
+  headers.set("content-type", OG_CONTENT_TYPE);
+  return new Response(new Uint8Array(jpeg), { headers });
 }
 
 /** Tumpukan huruf label. Satori tidak mengenal teks di dalam SVG, jadi memakai div. */
@@ -86,7 +97,7 @@ export async function productOgImage({
     product.photoUrl ? embedPhoto(product.photoUrl, PHOTO_WIDTH, OG_SIZE.height) : null,
   ]);
 
-  return renderImage(
+  return renderCard(
     (
       <div
         style={{
@@ -158,7 +169,7 @@ export async function siteOgImage(photos: string[]) {
     ...photos.map((src) => embedPhoto(src, width, OG_SIZE.height)),
   ]);
 
-  return renderImage(
+  return renderCard(
     (
       <div
         style={{
