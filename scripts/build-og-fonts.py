@@ -1,8 +1,8 @@
-"""Membuat ulang font untuk OG image.
+"""Membuat ulang font untuk kartu share dan ikon.
 
-Satori (mesin di balik next/og) tidak bisa memproses variable font Fraunces,
-jadi kita potong satu instance statis pada setelan sumbu yang sama dengan yang
-dipakai situs. Jalankan hanya kalau setelan tipografi di app/globals.css berubah.
+Satori (mesin di balik next/og) hanya membaca TTF/OTF statis, sedangkan situs
+memakai woff2 dari next/font. Skrip ini mengambil sumber yang sama dari Google
+Fonts. Jalankan hanya kalau huruf di app/layout.tsx berubah.
 
     pip install fonttools
     python scripts/build-og-fonts.py
@@ -11,35 +11,42 @@ dipakai situs. Jalankan hanya kalau setelan tipografi di app/globals.css berubah
 import urllib.request
 from pathlib import Path
 
-from fontTools import ttLib
+from fontTools import subset, ttLib
 from fontTools.varLib import instancer
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "fonts"
-VARIABLE_URL = (
-    "https://raw.githubusercontent.com/google/fonts/main/ofl/fraunces/"
-    "Fraunces%5BSOFT%2CWONK%2Copsz%2Cwght%5D.ttf"
-)
-MONO_URL = (
-    "https://raw.githubusercontent.com/google/fonts/main/ofl/ibmplexmono/"
-    "IBMPlexMono-Regular.ttf"
-)
+SOURCE = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
+DISPLAY_URL = SOURCE + "bodonimoda/BodoniModa%5Bopsz%2Cwght%5D.ttf"
+BODY_URL = SOURCE + "jost/Jost%5Bwght%5D.ttf"
 
-# Harus sama dengan .font-display di app/globals.css dan berat heading di situs.
-INSTANCE = {"wght": 300, "opsz": 144, "SOFT": 24, "WONK": 1}
+# Latin dasar, Latin-1, dan tanda baca.
+UNICODES = [*range(0x20, 0x7F), *range(0xA0, 0x180), 0x2013, 0x2014, 0x2019, 0x201C, 0x201D, 0x2026]
+
+
+def save(font: ttLib.TTFont, name: str) -> None:
+    options = subset.Options(layout_features=["kern", "liga", "ccmp", "locl", "mark"])
+    subsetter = subset.Subsetter(options)
+    subsetter.populate(unicodes=UNICODES)
+    subsetter.subset(font)
+    font.save(OUT / name)
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    source = OUT / "source.ttf"
 
-    variable = OUT / "Fraunces-Variable.ttf"
-    urllib.request.urlretrieve(VARIABLE_URL, variable)
-    urllib.request.urlretrieve(MONO_URL, OUT / "IBMPlexMono-Regular.ttf")
+    urllib.request.urlretrieve(DISPLAY_URL, source)
+    display = ttLib.TTFont(source)
+    # opsz 28: garis halus masih terlihat setelah kartu dikecilkan di WhatsApp.
+    instancer.instantiateVariableFont(display, {"opsz": 28, "wght": 500}, inplace=True)
+    save(display, "BodoniModa-Medium.ttf")
 
-    font = ttLib.TTFont(variable)
-    instancer.instantiateVariableFont(font, INSTANCE, inplace=True)
-    font.save(OUT / "Fraunces-Display.ttf")
-    variable.unlink()
+    urllib.request.urlretrieve(BODY_URL, source)
+    body = ttLib.TTFont(source)
+    instancer.instantiateVariableFont(body, {"wght": 400}, inplace=True)
+    save(body, "Jost-Regular.ttf")
 
+    source.unlink()
     print("assets/fonts diperbarui")
 
 

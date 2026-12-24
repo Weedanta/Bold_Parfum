@@ -5,7 +5,7 @@ import { OG_CONTENT_TYPE, OG_SIZE, productOgImage } from "@/lib/og";
 
 export const size = OG_SIZE;
 export const contentType = OG_CONTENT_TYPE;
-export const alt = "Hasil Scent Profiler The Bold";
+export const alt = "Hasil kuis aroma The Bold";
 
 export async function generateStaticParams() {
   return (await getCatalog()).map((product) => ({ slug: product.slug }));
@@ -18,7 +18,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   return productOgImage({
     product,
-    eyebrow: "Hasil Scent Profiler",
-    kicker: "Aroma signature kamu",
+    caption: "Hasil kuis aromaku",
+    detail: product.family,
   });
 }
