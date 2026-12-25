@@ -13,6 +13,7 @@ export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = "image/jpeg";
 
 const PHOTO_WIDTH = 520;
+const EMBLEM_SIZE = 128;
 
 /** Satori hanya membaca TTF statis. Cara membuatnya ada di scripts/build-og-fonts.py. */
 export async function brandFonts() {
@@ -45,6 +46,17 @@ async function embedPhoto(src: string, width: number, height: number) {
   } catch {
     return null;
   }
+}
+
+/** Logo tanpa latar. PNG, karena JPEG tidak mengenal bagian yang tembus pandang. */
+async function embedEmblem(size: number) {
+  const png = await sharp(
+    await readFile(path.join(process.cwd(), "public", "brand", "emblem.webp")),
+  )
+    .resize(size, size)
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${png.toString("base64")}`;
 }
 
 async function renderCard(...args: Parameters<typeof renderImage>) {
@@ -92,8 +104,9 @@ export async function productOgImage({
   caption: string;
   detail: string;
 }) {
-  const [fonts, photo] = await Promise.all([
+  const [fonts, emblem, photo] = await Promise.all([
     brandFonts(),
+    embedEmblem(EMBLEM_SIZE),
     product.photoUrl ? embedPhoto(product.photoUrl, PHOTO_WIDTH, OG_SIZE.height) : null,
   ]);
 
@@ -118,7 +131,11 @@ export async function productOgImage({
             padding: "56px 40px 56px 64px",
           }}
         >
-          <div style={{ display: "flex", fontSize: 36 }}>{site.name}</div>
+          <div style={{ display: "flex", alignItems: "center", fontSize: 44 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- dirender Satori, bukan browser */}
+            <img src={emblem} width={EMBLEM_SIZE} height={EMBLEM_SIZE} />
+            <div style={{ display: "flex", marginLeft: 22 }}>{site.name}</div>
+          </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontFamily: "Jost", fontSize: 30, color: "#d6d6d6" }}>
               {caption}
@@ -161,13 +178,27 @@ export async function productOgImage({
   );
 }
 
-/** Kartu share bawaan: tiga foto dan kalimat yang sama dengan hero beranda. */
-export async function siteOgImage(photos: string[]) {
-  const width = OG_SIZE.width / photos.length;
-  const [fonts, ...images] = await Promise.all([
+/**
+ * Kartu share bawaan: logo di antara dua foto. Logonya di tengah supaya tetap
+ * utuh saat WhatsApp memotong pratinjaunya jadi kotak kecil.
+ */
+export async function siteOgImage(leftPhoto: string, rightPhoto: string) {
+  const width = 350;
+  const emblemSize = 300;
+  const [fonts, emblem, left, right] = await Promise.all([
     brandFonts(),
-    ...photos.map((src) => embedPhoto(src, width, OG_SIZE.height)),
+    embedEmblem(emblemSize),
+    embedPhoto(leftPhoto, width, OG_SIZE.height),
+    embedPhoto(rightPhoto, width, OG_SIZE.height),
   ]);
+  const side = (photo: string | null) => (
+    <div style={{ display: "flex", width, height: OG_SIZE.height }}>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- dirender Satori, bukan browser
+        <img src={photo} width={width} height={OG_SIZE.height} />
+      ) : null}
+    </div>
+  );
 
   return renderCard(
     (
@@ -176,37 +207,39 @@ export async function siteOgImage(photos: string[]) {
           width: "100%",
           height: "100%",
           display: "flex",
-          position: "relative",
           backgroundColor: "#000000",
           color: "#ffffff",
           fontFamily: "Bodoni",
         }}
       >
-        {images.map((image, index) =>
-          image ? (
-            // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- dirender Satori, bukan browser
-            <img key={index} src={image} width={width} height={OG_SIZE.height} />
-          ) : null,
-        )}
+        {side(left)}
         <div
           style={{
-            position: "absolute",
-            left: 0,
-            top: 0,
-            width: OG_SIZE.width,
-            height: OG_SIZE.height,
+            flex: 1,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "flex-end",
-            padding: "0 56px 48px",
-            backgroundImage: "linear-gradient(to top, #000000 12%, transparent 62%)",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <div style={{ display: "flex", fontSize: 40 }}>{site.name}</div>
-          <div style={{ display: "flex", marginTop: 10, fontSize: 92, lineHeight: 1 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text -- dirender Satori, bukan browser */}
+          <img src={emblem} width={emblemSize} height={emblemSize} />
+          <div style={{ display: "flex", marginTop: 30, fontSize: 84, lineHeight: 1 }}>
+            {site.name}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              marginTop: 20,
+              fontFamily: "Jost",
+              fontSize: 34,
+              color: "#d6d6d6",
+            }}
+          >
             {site.tagline}
           </div>
         </div>
+        {side(right)}
       </div>
     ),
     { ...OG_SIZE, fonts },

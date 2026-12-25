@@ -6,6 +6,7 @@ import { ExternalLink, LogOut } from "lucide-react";
 
 import { keluar } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
+import { Emblem } from "@/components/emblem";
 
 const NAV = [
   { href: "/admin", label: "Varian" },
@@ -25,7 +26,8 @@ export function AdminShell({ email, children }: { email: string; children: React
     <>
       <header className="border-b border-line bg-panel">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
-          <Link href="/admin" className="py-3 font-display text-lg">
+          <Link href="/admin" className="flex items-center gap-2.5 py-2 font-display text-lg">
+            <Emblem size={36} className="self-center" />
             The Bold <span className="font-sans text-sm text-muted">Admin</span>
           </Link>
 

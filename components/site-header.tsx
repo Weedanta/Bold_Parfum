@@ -10,6 +10,7 @@ import { site, socialLinks } from "@/lib/site";
 import { whatsappGeneralLink } from "@/lib/whatsapp";
 import { useCart } from "@/components/cart-provider";
 import { CartSheet } from "@/components/cart-sheet";
+import { Emblem } from "@/components/emblem";
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 const nav = [
@@ -51,7 +52,8 @@ export function SiteHeader() {
       )}
     >
       <div className="shell grid h-16 grid-cols-[1fr_auto] items-center gap-4 md:grid-cols-[1fr_auto_1fr]">
-        <Link href="/" className="justify-self-start font-display text-2xl">
+        <Link href="/" className="flex items-center gap-2.5 justify-self-start font-display text-2xl">
+          <Emblem size={44} className="self-center" />
           {site.name}
         </Link>
 
