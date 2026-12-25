@@ -17,7 +17,7 @@ export type Layer = "top" | "heart" | "base";
 export type Vibe = "fresh" | "woody" | "sweet" | "floral" | "dark";
 export type Category = "pria" | "wanita";
 export type Sillage = "Lembut" | "Sedang" | "Kuat";
-export type Size = 30 | 50;
+export type Size = 10 | 60;
 export type ProductMedia = { type: "image" | "video"; src: string };
 
 /** Sifat yang dinilai kuis aroma. Cerminan enum product_trait di migrasi 0005. */
@@ -199,7 +199,12 @@ export const LAYERS: Layer[] = ["top", "heart", "base"];
 export const VIBES: Vibe[] = ["fresh", "woody", "sweet", "floral", "dark"];
 export const CATEGORIES: Category[] = ["pria", "wanita"];
 export const SILLAGES: Sillage[] = ["Lembut", "Sedang", "Kuat"];
-export const SIZES: Size[] = [30, 50];
+export const SIZES: Size[] = [10, 60];
+/** Harga resmi, sama untuk semua varian. Harga khusus per varian diatur di panel admin. */
+export const STANDARD_SIZES: { ml: Size; price: number }[] = [
+  { ml: 10, price: 40000 },
+  { ml: 60, price: 135000 },
+];
 export const STOCKS: Stock[] = ["tersedia", "kosong", "preorder"];
 
 /**

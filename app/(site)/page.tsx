@@ -117,7 +117,7 @@ export default async function HomePage() {
             baru disemprot dan apa yang tersisa saat pulang.
           </p>
           <p className="mt-5 leading-relaxed text-muted">
-            Botol 30 ml muat di tas kerja. Botol 50 ml untuk dipakai setiap hari.
+            Botol 10 ml muat di saku. Botol 60 ml untuk dipakai setiap hari.
           </p>
           <Link
             href="/tentang"

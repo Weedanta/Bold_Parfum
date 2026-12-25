@@ -12,6 +12,7 @@ import {
   LAYERS,
   LAYER_LABELS,
   SILLAGES,
+  SIZES,
   STOCKS,
   TRAITS,
   type Layer,
@@ -120,13 +121,13 @@ function parseTraits(form: FormData): Weights {
 function parseSizes(form: FormData) {
   const sizes: { ml: Size; price: number }[] = [];
 
-  for (const ml of [30, 50] as Size[]) {
+  for (const ml of SIZES) {
     const price = parseRupiah(text(form, `price_${ml}`));
     if (!price) continue; // dikosongkan = ukuran tidak dijual
-    // "149" hampir pasti maksudnya 149.000, dan salah harga langsung terlihat pembeli.
+    // "135" hampir pasti maksudnya 135.000, dan salah harga langsung terlihat pembeli.
     if (price < 1000) {
       return {
-        error: `Harga ${ml} ml baru Rp ${price}. Tulis lengkap, misalnya 149.000.`,
+        error: `Harga ${ml} ml baru Rp ${price}. Tulis lengkap, misalnya 135.000.`,
         field: `price_${ml}`,
       } as const;
     }
@@ -134,7 +135,7 @@ function parseSizes(form: FormData) {
   }
 
   if (sizes.length === 0) {
-    return { error: "Isi harga minimal satu ukuran.", field: "price_30" } as const;
+    return { error: "Isi harga minimal satu ukuran.", field: `price_${SIZES[0]}` } as const;
   }
   return { sizes } as const;
 }

@@ -7,9 +7,5 @@ export const alt = `${site.name}, ${site.tagline}`;
 
 /** Kartu share bawaan, untuk beranda dan halaman tanpa kartu sendiri. */
 export default function Image() {
-  return siteOgImage([
-    "/hero/crown.webp",
-    "/hero/midnight-tide.webp",
-    "/hero/midnight-siren.webp",
-  ]);
+  return siteOgImage("/hero/crown.webp", "/hero/midnight-siren.webp");
 }

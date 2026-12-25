@@ -10,8 +10,17 @@ const organizationLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: site.name,
+  alternateName: "The Bold Fragrance",
   url: site.url,
+  logo: `${site.url}/brand/icon-512.png`,
   description: site.description,
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer service",
+    name: site.contact.name,
+    telephone: `+${site.whatsappNumber}`,
+    availableLanguage: "id",
+  },
   ...(socialLinks.length > 0 ? { sameAs: socialLinks.map((link) => link.href) } : {}),
 };
 

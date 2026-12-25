@@ -26,7 +26,7 @@ function row(overrides: Partial<ProductRow> = {}): ProductRow {
     featured_for: null,
     stock_status: "tersedia",
     product_notes: [{ position: 0, name: "Bergamot", layer: "top", onset: 0, peak: 10, fade: 45 }],
-    product_sizes: [{ ml: 30, price: 149000 }],
+    product_sizes: [{ ml: 10, price: 40000 }],
     product_vibes: [{ vibe: "fresh" }, { vibe: "woody" }],
     product_occasions: [{ position: 0, label: "Harian" }],
     product_badges: [],
@@ -170,25 +170,34 @@ test("tabel anak yang kosong jadi larik kosong", () => {
   assert.deepEqual(product.notes, []);
 });
 
-test("ukuran di luar 30 dan 50 ml diabaikan, sisanya urut menaik", () => {
+test("ukuran di luar 10 dan 60 ml diabaikan, sisanya urut menaik", () => {
   const product = rowToProduct(
     row({
       product_sizes: [
-        { ml: 50, price: 219000 },
+        { ml: 60, price: 135000 },
         { ml: 100, price: 399000 },
-        { ml: 30, price: 149000 },
+        { ml: 10, price: 40000 },
       ],
     }),
   );
 
   assert.deepEqual(product.sizes, [
-    { ml: 30, price: 149000 },
-    { ml: 50, price: 219000 },
+    { ml: 10, price: 40000 },
+    { ml: 60, price: 135000 },
   ]);
 });
 
-test("varian tanpa ukuran yang sah melempar error yang menyebut slug", () => {
-  assert.throws(() => rowToProduct(row({ slug: "rusak", product_sizes: [] })), /rusak/);
+test("varian yang ukurannya belum dikenal memakai harga resmi", () => {
+  const lama = [
+    { ml: 30, price: 149000 },
+    { ml: 50, price: 219000 },
+  ];
+  for (const product_sizes of [lama, [], null]) {
+    assert.deepEqual(rowToProduct(row({ product_sizes })).sizes, [
+      { ml: 10, price: 40000 },
+      { ml: 60, price: 135000 },
+    ]);
+  }
 });
 
 test("kategori tidak dikenal melempar error yang menyebut slug", () => {

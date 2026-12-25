@@ -12,6 +12,7 @@
 --   supabase/migrations/0004_status_stok_crud.sql
 --   supabase/migrations/0005_kuis_galeri.sql
 --   supabase/migrations/0006_hak_akses_tabel.sql
+--   supabase/migrations/0007_ukuran_10_60.sql
 --   supabase/seed.sql
 
 begin;
@@ -979,6 +980,39 @@ grant execute on function public.simpan_varian(text, jsonb, jsonb, jsonb, text[]
 grant execute on function public.buat_varian(text, text, text, text, jsonb) to authenticated;
 
 -- ==========================================================================
+-- supabase/migrations/0007_ukuran_10_60.sql
+-- ==========================================================================
+
+-- Ukuran botol yang benar-benar dijual: 10 ml dan 60 ml.
+--
+-- 30 dan 50 ml beserta harganya adalah angka sementara dari masa situs dibangun.
+-- Varian yang masih memakainya dipindah ke harga resmi: 10 ml Rp 40.000 dan
+-- 60 ml Rp 135.000.
+--
+-- Jalankan SETELAH kode yang mengenal ukuran baru terbit. Kode lama hanya
+-- mengenal 30 dan 50 ml dan akan gagal menampilkan katalog.
+--
+-- Aman dijalankan berulang: harga yang sudah diubah lewat panel admin tidak
+-- disentuh, karena hanya varian yang masih punya ukuran lama yang diisi.
+
+
+alter table public.product_sizes drop constraint if exists product_sizes_ml_known;
+
+with lama as (
+  delete from public.product_sizes
+  where ml in (30, 50)
+  returning product_id
+)
+insert into public.product_sizes (product_id, ml, price)
+select distinct lama.product_id, baru.ml, baru.price
+from lama
+cross join (values (10, 40000), (60, 135000)) as baru(ml, price)
+on conflict (product_id, ml) do nothing;
+
+alter table public.product_sizes
+  add constraint product_sizes_ml_known check (ml = any (array[10, 60]));
+
+-- ==========================================================================
 -- supabase/seed.sql
 -- ==========================================================================
 
@@ -1193,36 +1227,36 @@ delete from public.product_sizes
 insert into public.product_sizes (product_id, ml, price)
 select p.id, v.ml, v.price
 from (values
-  ('crown', 30, 149000),
-  ('crown', 50, 219000),
-  ('ether', 30, 149000),
-  ('ether', 50, 219000),
-  ('azur', 30, 149000),
-  ('azur', 50, 219000),
-  ('visionary', 30, 149000),
-  ('visionary', 50, 219000),
-  ('ultra', 30, 149000),
-  ('ultra', 50, 219000),
-  ('night-shift', 30, 149000),
-  ('night-shift', 50, 219000),
-  ('eclat', 30, 149000),
-  ('eclat', 50, 219000),
-  ('midnight-tide', 30, 149000),
-  ('midnight-tide', 50, 219000),
-  ('voyage', 30, 149000),
-  ('voyage', 50, 219000),
-  ('muse', 30, 149000),
-  ('muse', 50, 219000),
-  ('reve', 30, 149000),
-  ('reve', 50, 219000),
-  ('lune', 30, 149000),
-  ('lune', 50, 219000),
-  ('twist', 30, 149000),
-  ('twist', 50, 219000),
-  ('midnight-siren', 30, 149000),
-  ('midnight-siren', 50, 219000),
-  ('secret-potion', 30, 149000),
-  ('secret-potion', 50, 219000)
+  ('crown', 10, 40000),
+  ('crown', 60, 135000),
+  ('ether', 10, 40000),
+  ('ether', 60, 135000),
+  ('azur', 10, 40000),
+  ('azur', 60, 135000),
+  ('visionary', 10, 40000),
+  ('visionary', 60, 135000),
+  ('ultra', 10, 40000),
+  ('ultra', 60, 135000),
+  ('night-shift', 10, 40000),
+  ('night-shift', 60, 135000),
+  ('eclat', 10, 40000),
+  ('eclat', 60, 135000),
+  ('midnight-tide', 10, 40000),
+  ('midnight-tide', 60, 135000),
+  ('voyage', 10, 40000),
+  ('voyage', 60, 135000),
+  ('muse', 10, 40000),
+  ('muse', 60, 135000),
+  ('reve', 10, 40000),
+  ('reve', 60, 135000),
+  ('lune', 10, 40000),
+  ('lune', 60, 135000),
+  ('twist', 10, 40000),
+  ('twist', 60, 135000),
+  ('midnight-siren', 10, 40000),
+  ('midnight-siren', 60, 135000),
+  ('secret-potion', 10, 40000),
+  ('secret-potion', 60, 135000)
 ) as v(slug, ml, price)
 join public.products p on p.slug = v.slug;
 
