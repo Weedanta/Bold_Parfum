@@ -7,7 +7,7 @@ import { Choice, Field, PriceInput, TextInput } from "@/components/admin/form-fi
 import { useSave } from "@/components/admin/use-save";
 import { Button } from "@/components/ui/button";
 import { toSlug } from "@/lib/admin-variant";
-import { CATEGORIES, CATEGORY_LABELS, SIZES } from "@/lib/products";
+import { CATEGORIES, CATEGORY_LABELS, STANDARD_SIZES } from "@/lib/products";
 
 /**
  * Form varian baru: hanya nama, untuk siapa, dan harga.
@@ -46,8 +46,8 @@ export function NewVariantForm({ code }: { code: string }) {
       />
 
       <div className="grid gap-5 sm:grid-cols-2">
-        {SIZES.map((ml) => (
-          <PriceInput key={ml} ml={ml} />
+        {STANDARD_SIZES.map(({ ml, price }) => (
+          <PriceInput key={ml} ml={ml} defaultValue={price} />
         ))}
       </div>
 

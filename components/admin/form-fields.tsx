@@ -93,7 +93,7 @@ export function PriceInput({ ml, defaultValue }: { ml: number; defaultValue?: nu
       label={`Harga ${ml} ml`}
       hint={
         tooLow ? (
-          <span className="text-warn">Tulis lengkap, misalnya 149.000.</span>
+          <span className="text-warn">Tulis lengkap, misalnya 135.000.</span>
         ) : (
           "Kosongkan kalau ukuran ini tidak dijual."
         )

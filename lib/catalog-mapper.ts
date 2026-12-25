@@ -16,6 +16,7 @@ import {
   LAYERS,
   SILLAGES,
   SIZES,
+  STANDARD_SIZES,
   STOCKS,
   TRAITS,
   VIBES,
@@ -121,17 +122,14 @@ function toNotes(rows: NoteRow[] | null): Note[] {
   );
 }
 
-function toSizes(rows: SizeRow[] | null, slug: string): { ml: Size; price: number }[] {
+function toSizes(rows: SizeRow[] | null): { ml: Size; price: number }[] {
   const sizes = (rows ?? [])
     .filter((row): row is { ml: Size; price: number } => SIZES.includes(row.ml as Size))
     .sort((a, b) => a.ml - b.ml);
 
-  // Varian tanpa ukuran tidak bisa dijual: harga, tombol beli, dan JSON-LD
-  // semuanya bergantung padanya.
-  if (sizes.length === 0) {
-    throw new Error(`Varian "${slug}" tidak punya ukuran dan harga yang sah.`);
-  }
-  return sizes;
+  // Tanpa ukuran yang dikenal, harga resmi yang dipakai. Itu terjadi saat ukuran
+  // yang dijual berganti dan barisnya di database belum ikut diperbarui.
+  return sizes.length > 0 ? sizes : STANDARD_SIZES;
 }
 
 function toTraits(rows: TraitRow[] | null): Weights {
@@ -190,7 +188,7 @@ export function rowToProduct(row: ProductRow): Product {
     sillage: row.sillage as Sillage,
     occasions: byPosition(row.product_occasions).map((entry) => entry.label),
     notes: toNotes(row.product_notes),
-    sizes: toSizes(row.product_sizes, row.slug),
+    sizes: toSizes(row.product_sizes),
     badges: byPosition(row.product_badges).map((entry) => entry.label),
     photoUrl: coverOf(media),
     media,

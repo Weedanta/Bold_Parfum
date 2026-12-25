@@ -15,7 +15,13 @@
  * menggerakkan Kurva Sillage: onset (mulai terasa), peak (puncak), fade (habis).
  */
 
-import type { Category, Product, ProductMedia, Size, Weights } from "@/lib/products";
+import {
+  STANDARD_SIZES,
+  type Category,
+  type Product,
+  type ProductMedia,
+  type Weights,
+} from "@/lib/products";
 
 /**
  * Tanpa `photoUrl` karena URL foto lahir dari Supabase Storage atau aset lokal
@@ -27,11 +33,6 @@ export type SeedProduct = Omit<
   Product,
   "photoUrl" | "media" | "traits" | "featuredFor" | "stock"
 >;
-
-const PRICES: { ml: Size; price: number }[] = [
-  { ml: 30, price: 149000 },
-  { ml: 50, price: 219000 },
-];
 
 export const seedProducts: SeedProduct[] = [
   {
@@ -60,7 +61,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Cedar", layer: "base", onset: 95, peak: 250, fade: 700 },
       { name: "Labdanum", layer: "base", onset: 100, peak: 260, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Best Seller", "Signature"],
   },
   {
@@ -88,7 +89,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Musk", layer: "base", onset: 95, peak: 250, fade: 700 },
       { name: "Akigalawood", layer: "base", onset: 100, peak: 260, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Signature"],
   },
   {
@@ -118,7 +119,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Guaiac Wood", layer: "base", onset: 95, peak: 245, fade: 580 },
       { name: "Olibanum", layer: "base", onset: 100, peak: 250, fade: 600 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Best Seller"],
   },
   {
@@ -149,7 +150,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Musk", layer: "base", onset: 88, peak: 220, fade: 480 },
       { name: "Benzoin", layer: "base", onset: 95, peak: 230, fade: 460 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: [],
   },
   {
@@ -179,7 +180,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Amber", layer: "base", onset: 95, peak: 255, fade: 720 },
       { name: "Cedarwood", layer: "base", onset: 92, peak: 240, fade: 690 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Night Out"],
   },
   {
@@ -209,7 +210,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Caramel", layer: "base", onset: 90, peak: 240, fade: 700 },
       { name: "Musk", layer: "base", onset: 98, peak: 260, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Night Out", "Best Seller"],
   },
   {
@@ -238,7 +239,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Musk", layer: "base", onset: 90, peak: 235, fade: 600 },
       { name: "Driftwood", layer: "base", onset: 92, peak: 240, fade: 580 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: [],
   },
   {
@@ -267,7 +268,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Patchouli", layer: "base", onset: 95, peak: 250, fade: 660 },
       { name: "Mineral Notes", layer: "base", onset: 90, peak: 240, fade: 640 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Signature"],
   },
   {
@@ -298,7 +299,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Vetiver", layer: "base", onset: 95, peak: 250, fade: 700 },
       { name: "Patchouli", layer: "base", onset: 98, peak: 255, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Signature"],
   },
   {
@@ -325,7 +326,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "White Musk", layer: "base", onset: 92, peak: 240, fade: 600 },
       { name: "Cedarwood", layer: "base", onset: 95, peak: 245, fade: 580 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Signature"],
   },
   {
@@ -352,7 +353,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "White Musk", layer: "base", onset: 92, peak: 240, fade: 600 },
       { name: "Cedar", layer: "base", onset: 95, peak: 245, fade: 580 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Best Seller", "Signature"],
   },
   {
@@ -376,7 +377,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Praline", layer: "base", onset: 92, peak: 245, fade: 720 },
       { name: "Sweet Accords", layer: "base", onset: 95, peak: 255, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Best Seller"],
   },
   {
@@ -405,7 +406,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Warm Musk", layer: "base", onset: 88, peak: 215, fade: 480 },
       { name: "Peach", layer: "base", onset: 82, peak: 200, fade: 450 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Best Seller"],
   },
   {
@@ -437,7 +438,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Praline", layer: "base", onset: 95, peak: 250, fade: 710 },
       { name: "Patchouli", layer: "base", onset: 100, peak: 260, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Night Out"],
   },
   {
@@ -468,7 +469,7 @@ export const seedProducts: SeedProduct[] = [
       { name: "Cedarwood", layer: "base", onset: 98, peak: 245, fade: 700 },
       { name: "Cashmere Wood", layer: "base", onset: 100, peak: 260, fade: 720 },
     ],
-    sizes: PRICES,
+    sizes: STANDARD_SIZES,
     badges: ["Night Out", "Signature"],
   },
 ];

@@ -1,4 +1,4 @@
-import { bisaDibeli, findInCatalog, type CatalogEntry, type Size } from "@/lib/products";
+import { SIZES, bisaDibeli, findInCatalog, type CatalogEntry, type Size } from "@/lib/products";
 
 /**
  * Keranjang tidak menyimpan data produk, hanya slug dan ukuran. Nama dan harga
@@ -32,10 +32,10 @@ export function parseCart(raw: string | null): CartItem[] {
       if (typeof entry !== "object" || entry === null) return [];
       const { slug, ml, qty } = entry as Record<string, unknown>;
       if (typeof slug !== "string" || slug.length === 0) return [];
-      if (ml !== 30 && ml !== 50) return [];
+      if (!SIZES.includes(ml as Size)) return [];
       const quantity = typeof qty === "number" && Number.isFinite(qty) ? Math.floor(qty) : 0;
       if (quantity < 1) return [];
-      return [{ slug, ml, qty: Math.min(quantity, 99) }];
+      return [{ slug, ml: ml as Size, qty: Math.min(quantity, 99) }];
     });
   } catch {
     return [];
