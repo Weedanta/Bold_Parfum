@@ -16,23 +16,31 @@ export const site = {
   /** Format internasional tanpa tanda plus, dipakai wa.me */
   whatsappNumber: "6285969009330",
 
+  /** Orang dan nomor yang sama dengan WhatsApp di atas, ditulis untuk dibaca. */
+  contact: { name: "Bagus Andhika", phone: "0859-6900-9330" },
+
+  /** Tempat jualan langsung, tampil di halaman Tentang. */
+  places: [
+    { name: "Car Free Day", detail: "Cari stan kami di area CFD." },
+    { name: "Sambangan", detail: "Gang Durian." },
+  ],
+
   /**
-   * Isi dengan alamat lengkap, misalnya "https://instagram.com/namaakun".
-   *
-   * Dikosongkan karena @theboldparfum tidak ditemukan di Instagram maupun TikTok
-   * saat diperiksa. Yang kosong otomatis tidak tampil di menu, footer, dan data
-   * terstruktur, jadi tidak ada tautan mati.
+   * Username tanpa "@". Yang kosong otomatis tidak tampil di menu, footer, dan
+   * data terstruktur. Username TikTok-nya memang tanpa huruf "e" di akhir.
    */
   social: {
-    instagram: "",
-    tiktok: "",
+    instagram: "thebold_fragranceofficial",
+    tiktok: "the.bold.fragranc",
   },
 
   locale: "id_ID",
 } as const;
 
-/** Hanya akun yang alamatnya sudah diisi. */
+/** Hanya akun yang username-nya sudah diisi. */
 export const socialLinks = [
-  { label: "Instagram", href: site.social.instagram as string },
-  { label: "TikTok", href: site.social.tiktok as string },
-].filter((link) => link.href !== "");
+  { label: "Instagram", base: "https://www.instagram.com/", user: site.social.instagram as string },
+  { label: "TikTok", base: "https://www.tiktok.com/@", user: site.social.tiktok as string },
+]
+  .filter(({ user }) => user !== "")
+  .map(({ label, base, user }) => ({ label, handle: `@${user}`, href: base + user }));

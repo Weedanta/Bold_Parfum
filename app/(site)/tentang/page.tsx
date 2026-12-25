@@ -9,6 +9,7 @@ import { whatsappGeneralLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
 import { FaqAccordion } from "@/components/faq-accordion";
 import { HowToOrder } from "@/components/how-to-order";
+import { WhereToBuy } from "@/components/where-to-buy";
 
 export const metadata: Metadata = {
   title: "Tentang The Bold",
@@ -87,6 +88,10 @@ export default async function AboutPage() {
 
       <div className="pt-20 md:pt-32">
         <HowToOrder id="cara-pesan" />
+      </div>
+
+      <div className="pt-20 md:pt-28">
+        <WhereToBuy id="beli-langsung" />
       </div>
 
       <section

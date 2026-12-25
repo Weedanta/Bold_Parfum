@@ -5,7 +5,7 @@ import { MessageCircle } from "lucide-react";
 import { site, socialLinks } from "@/lib/site";
 import { whatsappGeneralLink } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/button";
-import { LabelMark } from "@/components/label-mark";
+import { Emblem } from "@/components/emblem";
 
 const groups = [
   {
@@ -21,6 +21,7 @@ const groups = [
     label: "Bantuan",
     links: [
       { label: "Cara pesan", href: "/tentang#cara-pesan" },
+      { label: "Beli langsung", href: "/tentang#beli-langsung" },
       { label: "Tukar varian", href: "/tentang#pengembalian" },
       { label: "Pertanyaan umum", href: "/tentang#faq" },
       { label: "Tentang The Bold", href: "/tentang" },
@@ -39,12 +40,13 @@ export async function SiteFooter() {
   return (
     <footer className="mt-24 bg-panel md:mt-32">
       <div className="shell grid gap-12 py-14 md:grid-cols-12 md:py-20">
-        <div className="flex gap-7 md:col-span-6">
-          <LabelMark letters="BOLD" className="h-36 shrink-0" />
+        <div className="flex flex-col gap-6 sm:flex-row sm:gap-8 md:col-span-6">
+          <Emblem size={152} className="-ml-1" />
           <div>
             <p className="font-display text-heading">Ragu pilih yang mana?</p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
-              Tanya soal wangi, ukuran, atau pesananmu. Admin kami yang membalas.
+              Tanya soal wangi, ukuran, atau pesananmu ke {site.contact.name},{" "}
+              <span className="whitespace-nowrap">{site.contact.phone}</span>.
             </p>
             <Button asChild variant="outline" className="mt-5">
               <a href={whatsappGeneralLink()} target="_blank" rel="noopener noreferrer">

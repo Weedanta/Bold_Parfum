@@ -3,7 +3,7 @@ import Link from "next/link";
 const steps = [
   {
     title: "Pilih varian dan ukuran",
-    body: "Semua varian ada dalam 30 ml dan 50 ml. Mau lebih dari satu? Kumpulkan dulu di keranjang.",
+    body: "Semua varian ada dalam 10 ml dan 60 ml. Mau lebih dari satu? Kumpulkan dulu di keranjang.",
   },
   {
     title: "Kirim pesanan lewat WhatsApp",
@@ -38,6 +38,10 @@ export function HowToOrder({ id }: { id?: string }) {
         Segel belum dibuka? Varian bisa ditukar dalam 7 hari sejak diterima.{" "}
         <Link href="/tentang#pengembalian" className="link text-ink">
           Baca syaratnya
+        </Link>
+        . Mau datang sendiri?{" "}
+        <Link href="/tentang#beli-langsung" className="link text-ink">
+          Lihat tempat jualan kami
         </Link>
       </p>
     </section>

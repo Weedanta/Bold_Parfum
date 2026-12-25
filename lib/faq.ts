@@ -1,3 +1,5 @@
+import { site } from "@/lib/site";
+
 /**
  * Sumber tunggal untuk FAQ: dirender di halaman Tentang sekaligus jadi isi
  * JSON-LD FAQPage. Satu daftar, dua konsumen, tidak bisa berbeda isi.
@@ -21,12 +23,16 @@ export const faq = [
   {
     question: "Ada ukuran botol apa saja?",
     answer:
-      "Semua varian tersedia dalam dua ukuran: botol 30 ml yang praktis dibawa di tas, dan botol 50 ml untuk pemakaian rutin setiap hari.",
+      "Semua varian tersedia dalam dua ukuran: botol 10 ml yang praktis dibawa di saku, dan botol 60 ml untuk pemakaian rutin setiap hari.",
   },
   {
     question: "Bagaimana cara memesannya?",
     answer:
       "Tinggal pilih ukuran botol yang kamu mau, lalu tekan tombol Beli lewat WhatsApp. Kalau ingin beli lebih dari satu varian, masukkan dulu ke keranjang. Daftar pesananmu sudah tertulis di chat WhatsApp, kamu tinggal menekan kirim.",
+  },
+  {
+    question: "Di mana bisa membeli langsung?",
+    answer: `Kami jualan di Car Free Day (CFD) dan di Sambangan, Gang Durian. Sebelum datang, tanyakan dulu jadwal dan stoknya ke ${site.contact.name} lewat WhatsApp ${site.contact.phone}.`,
   },
   {
     question: "Kalau wanginya kurang cocok, apakah bisa ditukar?",
