@@ -5,7 +5,7 @@
  * (lihat lib/catalog.ts), dengan fallback ke data ini melalui seedCatalog()
  * bila Supabase belum terhubung atau kosong. File ini juga menjadi:
  *
- *  1. Sumber untuk `npm run seed:sql`, yang menuliskannya jadi supabase/seed.sql.
+ *  1. Sumber untuk skrip pembuat seed SQL, yang disimpan di luar repo ini.
  *  2. Fixture untuk lib/quiz.test.ts, supaya uji skoring tetap jalan tanpa jaringan.
  *
  * Setelah data dipindah ke Supabase, dashboard yang jadi tempat mengedit.
