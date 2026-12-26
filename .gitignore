@@ -46,18 +46,7 @@ next-env.d.ts
 # documentation & specs
 /docs/
 *.md
+!README.md
 
-# AI agents & assistants config
-.claude/
-.agents/
-.cursor/
-.gemini/
-.antigravity/
-.codex/
-.copilot/
-.cursorrules
-.21st/
-AGENTS.md
-CLAUDE.md
-GEMINI.md
-graphify-out/
+# database schema, migrations and seed (kept private)
+/supabase/

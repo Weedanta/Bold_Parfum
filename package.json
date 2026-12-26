@@ -8,8 +8,6 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --import tsx --test \"lib/**/*.test.ts\"",
-    "seed:sql": "node --import tsx scripts/generate-seed-sql.ts",
-    "setup:sql": "node --import tsx scripts/generate-setup-sql.ts",
     "upload:photos": "node --env-file=.env.local --import tsx scripts/upload-photos.ts"
   },
   "dependencies": {
